@@ -21,15 +21,10 @@ update-geodata:
 	@echo updating geolocation data...
 	curl https://cdn.jsdelivr.net/gh/Loyalsoldier/geoip@release/Country.mmdb -o ./res/Country.mmdb
 
-update-domains:
-	@echo updating domain data...
-	curl https://cdn.jsdelivr.net/gh/Tantalor93/dnspyre@master/data/10000-domains -o ./res/domains.txt
-	cd res && python sort.py
-
 update-dnspyre:
 	@echo updating dnspyre submodule...
 	git submodule update --remote dnspyre
 
-update: update-geodata update-domains update-dnspyre
+update: update-geodata update-dnspyre
 
-.PHONY: all build run clean update-geodata update-domains update-dnspyre update
+.PHONY: all build run clean update-geodata update-dnspyre update
