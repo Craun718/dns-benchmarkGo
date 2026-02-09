@@ -9,7 +9,7 @@
       "program": "${workspaceFolder}",
       "args": [
         "-s",
-        "114.114.114.114"
+        "223.5.5.5"
       ],
       "console": "integratedTerminal"
     }
