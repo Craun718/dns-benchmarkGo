@@ -210,6 +210,7 @@ func main() {
 
 	if input == "n" {
 		log.Info("Exiting without opening browser.")
+		return
 	}
 
 	// 打开本地服务器网页
