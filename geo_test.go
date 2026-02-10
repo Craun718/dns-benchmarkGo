@@ -32,7 +32,7 @@ func TestCheckGeo(t *testing.T) {
 	}
 	serversErr := []string{
 		"192.168.1.1",
-		"https://dns.goooooogle/dns-query",
+		"https://dns.benchmark.Go",
 		"",
 	}
 
