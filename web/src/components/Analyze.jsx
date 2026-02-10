@@ -346,6 +346,9 @@ export default function Analyze() {
       },
       y: {
         beginAtZero: true,
+        ticks: {
+          display: false,  // 隐藏 Canvas 绘制的标签，使用外部 HTML 标签
+        },
         // 优化柱状图厚度计算
         barThickness: (context) => {
           const dataLength = context.chart.data.labels.length;
@@ -599,21 +602,58 @@ export default function Analyze() {
                 </div>
               </CardHeader>
               <CardBody style={{ height: `${chartHeight}px` }}>
-                <Bar
-                  options={{
-                    ...options,
-                    maintainAspectRatio: false,
-                    layout: {
-                      padding: {
-                        left: 20,
-                        right: 30,
-                        top: 20,
-                        bottom: 20,
-                      }
-                    },
-                  }}
-                  data={chartData?.[selectedChart] || emptyChartData}
-                />
+                <div className="flex h-full">
+                  {/* 外部 HTML 标签，可选中复制 */}
+                  <div
+                    className="flex flex-col pr-2 overflow-hidden"
+                    style={{
+                      height: `${chartHeight - 95}px`,
+                      marginTop: '20px',
+                    }}
+                  >
+                    {(chartData?.[selectedChart]?.labels || []).map((label, i) => (
+                      <div
+                        key={i}
+                        className="flex-1 flex items-center justify-end min-h-0 select-text cursor-text"
+                        style={{
+                          fontSize: '11px',
+                          lineHeight: 1.5,
+                        }}
+                      >
+                        <span
+                          className="truncate w-full text-right max-w-[200px] hover:text-primary transition-colors cursor-pointer"
+                          title={label}
+                          onClick={() => {
+                            navigator.clipboard.writeText(label).then(() => {
+                              toast.success(t("tip.copied"), {
+                                description: label,
+                              });
+                            });
+                          }}
+                        >
+                          {label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <Bar
+                      options={{
+                        ...options,
+                        maintainAspectRatio: false,
+                        layout: {
+                          padding: {
+                            left: 0,
+                            right: 30,
+                            top: 20,
+                            bottom: 20,
+                          }
+                        },
+                      }}
+                      data={chartData?.[selectedChart] || emptyChartData}
+                    />
+                  </div>
+                </div>
               </CardBody>
             </Card>
           ) : (
