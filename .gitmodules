@@ -1,4 +1,4 @@
 [submodule "dnspyre"]
 	path = dnspyre
-	url = https://github.com/NtskwK/dnspyre
+	url = https://github.com/Tantalor93/dnspyre
 	branch = main
