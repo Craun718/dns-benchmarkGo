@@ -97,12 +97,12 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.23"
+          go-version-file: go.mod
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4.1.0
         with:
-          version: latest
+          package_json_file: web/package.json
 
       - name: Set node LTS
         uses: actions/setup-node@v4
@@ -110,12 +110,15 @@ jobs:
           node-version: lts/*
 
       - name: Install
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
         working-directory: ./web
 
       - name: Build Frontend
         run: pnpm build
         working-directory: ./web
+
+      - name: Test
+        run: go test -short ./...
 
       - name: Build
         shell: bash

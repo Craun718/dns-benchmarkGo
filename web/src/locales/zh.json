@@ -11,6 +11,7 @@
     "search_region": "搜索地区",
     "filters": "筛选",
     "no_region_selected": "未选择地区",
+    "no_chart_results": "当前筛选下没有可显示的数据",
     "copied": "服务器已复制到剪贴板",
     "copy_failed": "复制失败",
     "data_loaded": "数据已加载",

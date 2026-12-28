@@ -38,6 +38,9 @@ func createTempDomainFile(t *testing.T, domain string) string {
 // 验证最底层 DNS 通信是否正常
 // ============================================================
 func TestLevel1_RawDNSQuery(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires public DNS")
+	}
 	t.Logf("=== Level 1: 使用 miekg/dns 直接查询 %s -> %s ===", testDNSServer, testDomain)
 
 	// 构造 DNS 请求
@@ -78,6 +81,9 @@ func TestLevel1_RawDNSQuery(t *testing.T) {
 // 验证 dnspyre 库在最简配置下能否正常工作
 // ============================================================
 func TestLevel2_BenchmarkMinimal(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires public DNS")
+	}
 	t.Logf("=== Level 2: dnsbench.Benchmark 最小配置查询 %s -> %s ===", testDNSServer, testDomain)
 
 	tmpFile := createTempDomainFile(t, testDomain)
@@ -153,6 +159,9 @@ func TestLevel2_BenchmarkMinimal(t *testing.T) {
 // 与 runner.go 中 runDnspyre() 的配置一致，但缩短时间
 // ============================================================
 func TestLevel3_BenchmarkFullConfig(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires public DNS")
+	}
 	t.Logf("=== Level 3: dnsbench.Benchmark 完整配置 (Duration 模式) %s -> %s ===", testDNSServer, testDomain)
 
 	tmpFile := createTempDomainFile(t, testDomain)
@@ -202,10 +211,10 @@ func TestLevel3_BenchmarkFullConfig(t *testing.T) {
 	t.Logf("  QueriesPerSecond:      %.2f", result.QueriesPerSecond)
 	t.Logf("  BenchmarkDuration:     %.2fs", result.BenchmarkDurationSeconds)
 	if result.LatencyStats.MeanMs > 0 {
-		t.Logf("  Latency Mean:          %dms", result.LatencyStats.MeanMs)
-		t.Logf("  Latency P50:           %dms", result.LatencyStats.P50Ms)
-		t.Logf("  Latency P95:           %dms", result.LatencyStats.P95Ms)
-		t.Logf("  Latency P99:           %dms", result.LatencyStats.P99Ms)
+		t.Logf("  Latency Mean:          %.3fms", result.LatencyStats.MeanMs)
+		t.Logf("  Latency P50:           %.3fms", result.LatencyStats.P50Ms)
+		t.Logf("  Latency P95:           %.3fms", result.LatencyStats.P95Ms)
+		t.Logf("  Latency P99:           %.3fms", result.LatencyStats.P99Ms)
 	}
 
 	if result.TotalRequests == 0 {
@@ -229,6 +238,9 @@ func TestLevel3_BenchmarkFullConfig(t *testing.T) {
 // 包含 GeoIP 解析、DNS 查询、结果转换、评分
 // ============================================================
 func TestLevel4_RunDnspyre(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires public DNS")
+	}
 	t.Logf("=== Level 4: 完整 runDnspyre() 流程 %s -> %s ===", testDNSServer, testDomain)
 
 	// 初始化 GeoIP 数据库
@@ -240,8 +252,7 @@ func TestLevel4_RunDnspyre(t *testing.T) {
 
 	tmpFile := createTempDomainFile(t, testDomain)
 
-	// 调用完整流程: preferIPv4=true, noAAAA=false, duration=3s, concurrency=1, probability=1.0
-	result := runDnspyre(geoDB, true, false, testDNSServer, tmpFile, 3, 1, 1.0)
+	result := runDnspyre(geoDB, true, false, testDNSServer, tmpFile, 3, 1)
 
 	t.Logf("结果汇总:")
 	t.Logf("  IPAddress:             %s", result.IPAddress)
@@ -254,9 +265,9 @@ func TestLevel4_RunDnspyre(t *testing.T) {
 	t.Logf("  QueriesPerSecond:      %.2f", result.QueriesPerSecond)
 	t.Logf("  BenchmarkDuration:     %.2fs", result.BenchmarkDurationSeconds)
 	if result.LatencyStats.MeanMs > 0 {
-		t.Logf("  Latency Mean:          %dms", result.LatencyStats.MeanMs)
-		t.Logf("  Latency P50:           %dms", result.LatencyStats.P50Ms)
-		t.Logf("  Latency P95:           %dms", result.LatencyStats.P95Ms)
+		t.Logf("  Latency Mean:          %.3fms", result.LatencyStats.MeanMs)
+		t.Logf("  Latency P50:           %.3fms", result.LatencyStats.P50Ms)
+		t.Logf("  Latency P95:           %.3fms", result.LatencyStats.P95Ms)
 	}
 	t.Logf("  Score Total:           %.2f", result.Score.Total)
 	t.Logf("  Score SuccessRate:     %.2f", result.Score.SuccessRate)

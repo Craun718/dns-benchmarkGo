@@ -11,6 +11,7 @@
     "search_region": "Search region",
     "filters": "Filter",
     "no_region_selected": "No region selected",
+    "no_chart_results": "No data matches the current filters",
     "copied": "Server IP copied to clipboard",
     "copy_failed": "Copy failed",
     "data_loaded": "Data loaded",

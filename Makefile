@@ -2,7 +2,7 @@ all: run
 
 build-frontend:
 	@echo building frontend...
-	cd web && pnpm install &&pnpm build
+	cd web && pnpm install --frozen-lockfile && pnpm build
 
 build: build-frontend
 	@echo building dnsbenchmark...
@@ -14,7 +14,7 @@ build: build-frontend
 	GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-windows-amd64.exe .
 	GOOS=windows GOARCH=arm64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-windows-arm64.exe .
 
-run:
+run: build-frontend
 	go run .
 
 update-geodata:
@@ -27,4 +27,4 @@ update-dnspyre:
 
 update: update-geodata update-dnspyre
 
-.PHONY: all build run clean update-geodata update-dnspyre update
+.PHONY: all build-frontend build run clean update-geodata update-dnspyre update

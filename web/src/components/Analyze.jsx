@@ -165,114 +165,38 @@ export default function Analyze() {
     }
   }, [jsonData, debouncedSelectedRegions, serverType]);
 
-  const emptyChartData = {
-    labels: [],
-    datasets: [
-      {
-        label: "",
-        data: [],
-        backgroundColor: "",
-      },
-    ],
-  };
+  const chartItems = useMemo(() => {
+    const getValue = {
+      scores: (data) => data.score?.total,
+      latencies: (data) => data.latencyStats?.meanMs,
+      successRates: (data) => data.score?.successRate,
+      qps: (data) => data.queriesPerSecond,
+    }[selectedChart];
+    const direction = selectedChart === "latencies" ? 1 : -1;
+    return Object.entries(filteredData)
+      .map(([label, data]) => ({ label, value: getValue(data) ?? 0 }))
+      .filter(({ value }) => value > 0)
+      .sort((a, b) => direction * (a.value - b.value));
+  }, [filteredData, selectedChart]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [chartItems]);
+
+  const totalPages = Math.max(1, Math.ceil(chartItems.length / itemsPerPage));
+  const activePage = Math.min(currentPage, totalPages);
   const chartData = useMemo(() => {
-    if (selectedRegions.size === 0 || Object.keys(filteredData).length === 0) return emptyChartData;
-
-    try {
-      const filterNonZero = (labels, values) => {
-        const filtered = labels.map((label, i) => ({ label, value: values[i] }))
-          .filter((item) => item.value > 0)
-          .sort((a, b) => b.value - a.value);
-
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = startIndex + itemsPerPage;
-        const paginatedData = filtered.slice(startIndex, endIndex);
-
-        return {
-          labels: paginatedData.map((item) => item.label),
-          values: paginatedData.map((item) => item.value),
-        };
-      };
-
-      const labels = Object.keys(filteredData);
-      const scores = labels.map((server) => filteredData[server]?.score?.total ?? 0);
-      const latencies = labels.map((server) => filteredData[server]?.latencyStats?.meanMs ?? 0);
-      const successRates = labels.map((server) => filteredData[server]?.score?.successRate ?? 0);
-      const qpsValues = labels.map((server) => filteredData[server]?.queriesPerSecond ?? 0);
-
-      const filterLatency = (labels, values) => {
-        const filtered = labels.map((label, i) => ({ label, value: values[i] }))
-          .filter((item) => item.value > 0)
-          .sort((a, b) => a.value - b.value);
-
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = startIndex + itemsPerPage;
-        const paginatedData = filtered.slice(startIndex, endIndex);
-
-        return {
-          labels: paginatedData.map((item) => item.label),
-          values: paginatedData.map((item) => item.value),
-        };
-      };
-
-      const scoreData = filterNonZero(labels, scores);
-      const latencyData = filterLatency(labels, latencies);
-      const successRateData = filterNonZero(labels, successRates);
-      const qpsData = filterNonZero(labels, qpsValues);
-
-      const getRandomColor = () => {
-        const hue = Math.random() * 360;
-        return `hsla(${hue}, 70%, 65%, 0.6)`;
-      };
-
-      return {
-        scores: {
-          labels: scoreData.labels,
-          datasets: [
-            {
-              label: t("score.scores"),
-              data: scoreData.values,
-              backgroundColor: getRandomColor(),
-            },
-          ],
-        },
-        latencies: {
-          labels: latencyData.labels,
-          datasets: [
-            {
-              label: t("score.latencies"),
-              data: latencyData.values,
-              backgroundColor: getRandomColor(),
-            },
-          ],
-        },
-        successRates: {
-          labels: successRateData.labels,
-          datasets: [
-            {
-              label: t("score.successRates"),
-              data: successRateData.values,
-              backgroundColor: getRandomColor(),
-            },
-          ],
-        },
-        qps: {
-          labels: qpsData.labels,
-          datasets: [
-            {
-              label: t("score.qps"),
-              data: qpsData.values,
-              backgroundColor: getRandomColor(),
-            },
-          ],
-        },
-      };
-    } catch (error) {
-      console.error("Error generating chart data:", error);
-      return emptyChartData;
-    }
-  }, [filteredData, selectedRegions, currentPage]);
+    const startIndex = (activePage - 1) * itemsPerPage;
+    const pageItems = chartItems.slice(startIndex, startIndex + itemsPerPage);
+    return {
+      labels: pageItems.map(({ label }) => label),
+      datasets: [{
+        label: t(`score.${selectedChart}`),
+        data: pageItems.map(({ value }) => value),
+        backgroundColor: `hsla(${Math.random() * 360}, 70%, 65%, 0.6)`,
+      }],
+    };
+  }, [chartItems, activePage, itemsPerPage, selectedChart, t]);
 
   // 3. 优化图表配置
   const options = useMemo(() => ({
@@ -398,12 +322,7 @@ export default function Analyze() {
   };
 
   // 添加动态高度计算
-  const chartHeight = useMemo(() => {
-    if (!chartData?.[selectedChart]?.labels?.length) return 200; // 默认最小高度
-    const dataLength = chartData[selectedChart].labels.length;
-    // 每个柱图项目高度 30px + 上下 padding 40px + 顶部标题和图例 60px
-    return Math.max(200, dataLength * 20 + 100); // 修复: 添加最小高度限制
-  }, [chartData, selectedChart]);
+  const chartHeight = Math.max(200, chartData.labels.length * 20 + 100);
 
   // 修改按钮样式，添加 fixed 定位
   const handleScrollToTop = () => {
@@ -419,13 +338,6 @@ export default function Analyze() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  // 计算总页数
-  const totalPages = useMemo(() => {
-    if (!chartData?.[selectedChart]?.labels) return 1;
-    const totalItems = Object.keys(filteredData).length;
-    return Math.max(1, Math.ceil(totalItems / itemsPerPage)); // 修复: 确保至少有1页
-  }, [filteredData, chartData, selectedChart]);
 
   if (!file && !jsonData) {
     return (
@@ -549,7 +461,6 @@ export default function Analyze() {
             selectedKey={selectedChart}
             onSelectionChange={(key) => {
               setSelectedChart(String(key));
-              setCurrentPage(1); // 修复: 切换图表时重置页码
               // 使用 setTimeout 来确保在状态更新后失去焦点
               setTimeout(() => {
                 document.activeElement?.blur();
@@ -563,7 +474,7 @@ export default function Analyze() {
             <Tab key="qps" title={t("score.qps")} />
           </Tabs>
 
-          {selectedRegions.size > 0 ? (
+          {selectedRegions.size > 0 && chartItems.length > 0 ? (
             <Card className="flex-1">
               <CardHeader className="py-4">
                 <div className="w-full flex justify-between items-center ml-4">
@@ -582,12 +493,12 @@ export default function Analyze() {
                         </span>
                         <span className="text-default-400">·</span>
                         <span className="px-3 py-1.5 bg-default-100 rounded-lg font-medium">
-                          {t("tip.total_items", { total: Object.keys(filteredData).length })}
+                          {t("tip.total_items", { total: chartItems.length })}
                         </span>
                       </div>
                       <Pagination
                         total={totalPages}
-                        page={currentPage}
+                        page={activePage}
                         onChange={setCurrentPage}
                         size="sm"
                         showControls
@@ -611,9 +522,9 @@ export default function Analyze() {
                       marginTop: '20px',
                     }}
                   >
-                    {(chartData?.[selectedChart]?.labels || []).map((label, i) => (
+                    {chartData.labels.map((label) => (
                       <div
-                        key={i}
+                        key={label}
                         className="flex-1 flex items-center justify-end min-h-0 select-text cursor-text"
                         style={{
                           fontSize: '11px',
@@ -650,7 +561,7 @@ export default function Analyze() {
                           }
                         },
                       }}
-                      data={chartData?.[selectedChart] || emptyChartData}
+                      data={chartData}
                     />
                   </div>
                 </div>
@@ -658,7 +569,7 @@ export default function Analyze() {
             </Card>
           ) : (
             <div className="flex justify-center items-center p-8">
-              <p>{t("tip.no_region_selected")}</p>
+              <p>{t(selectedRegions.size === 0 ? "tip.no_region_selected" : "tip.no_chart_results")}</p>
             </div>
           )}
         </div>

@@ -26,12 +26,15 @@ Includes a visual analysis website that gives you a clear overview of which DNS 
 
 Download the appropriate version for your system architecture from the [releases](https://github.com/NtskwK/dns-benchmarkGo/releases) page and run it.
 
-The program uses multi-threading mode by default to accelerate testing. However, the default parameter of 10 threads requires at least 1 MB/s upload/download speed and at least a 4-core processor.
-If your network or processor performance is insufficient, it may lead to inaccurate test results. Please use the `-w` parameter to reduce the number of threads.
+By default, the program tests up to 20 servers at a time with 10 concurrent queries per server. Use `-w` to adjust the number of servers and `-c` to adjust per-server concurrency.
 
 After testing is complete, results will be output to a JSON file in the current directory with a name like `dnspy_result_2024-11-07-17-32-13.json`.
 
-Following the program prompts, enter `Y` or `y` or press Enter directly to automatically open the data analysis dashboard website. Click the `Load Analysis` button in the top-right corner of the website and select your JSON file to view the visualized test results.
+Enter `Y` or press Enter at the prompt to open the dashboard at `http://127.0.0.1:8007` with the new results loaded. Run `dns-benchmarkGo results.json` to analyze an existing result file.
+
+### Benchmark result changes
+
+Query sampling is now fixed at 100%, and latency supports fractional milliseconds. Existing JSON files still open in the dashboard. To compare QPS or rankings across runs, rerun them with the same version and parameters.
 
 ### Running from Source Code
 
@@ -48,11 +51,19 @@ If you've already cloned the repository, you can initialize submodules with:
 git submodule update --init --recursive
 ```
 
-#### 2. Run
+#### 2. Build the dashboard and run
+
+Install the Go version required by `go.mod` and Node.js (22 LTS recommended). Use the pnpm version declared in `web/package.json`, for example via Corepack in the `web` directory.
 
 ```bash
+cd web
+corepack pnpm install --frozen-lockfile
+corepack pnpm build
+cd ..
 go run .
 ```
+
+If that pnpm version is already on your PATH, you can also run `make run` from the repository root.
 
 ## Available Parameters
 
@@ -63,7 +74,6 @@ Parameter Description:
   -c, --concurrency int   Concurrency for each test
                            (default 10)
   -d, --domains string    File path for storing domain data to batch test
-                          Must be a file path relative to the current program working directory
                           File format: one entry per line
                           If not modified, uses built-in 10,000 popular domains
                            (default "@sampleDomains@")
@@ -98,7 +108,7 @@ Parameter Description:
 
 Build Requirements:
 
-- Your computer needs a `Go` environment, `curl` command, preferably `make` command, otherwise you may need to manually execute the contents of the `makefile`
+- Install the Go version required by `go.mod`, Node.js, the pnpm version declared in `web/package.json`, and `make`. The optional geolocation data update uses `curl`.
 
 - Ability to access Github to download resource files
 
@@ -121,7 +131,6 @@ If you've already cloned the repository, you can initialize submodules with:
 
 ```bash
 git submodule update --init --recursive
-cd src
 ```
 
 #### 2. Update data files (optional)
@@ -131,8 +140,6 @@ cd src
 make update 
 # Update geodata
 make update-geodata 
-# Update test domains
-make update-domains
 # Update dnspyre submodule
 make update-dnspyre
 ```

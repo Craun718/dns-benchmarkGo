@@ -46,15 +46,15 @@ func Round(x float64, precision int) float64 {
 }
 
 type LatencyStats struct {
-	MinMs  int64 `json:"minMs"`
-	MeanMs int64 `json:"meanMs"`
-	StdMs  int64 `json:"stdMs"`
-	MaxMs  int64 `json:"maxMs"`
-	P99Ms  int64 `json:"p99Ms"`
-	P95Ms  int64 `json:"p95Ms"`
-	P90Ms  int64 `json:"p90Ms"`
-	P75Ms  int64 `json:"p75Ms"`
-	P50Ms  int64 `json:"p50Ms"`
+	MinMs  float64 `json:"minMs"`
+	MeanMs float64 `json:"meanMs"`
+	StdMs  float64 `json:"stdMs"`
+	MaxMs  float64 `json:"maxMs"`
+	P99Ms  float64 `json:"p99Ms"`
+	P95Ms  float64 `json:"p95Ms"`
+	P90Ms  float64 `json:"p90Ms"`
+	P75Ms  float64 `json:"p75Ms"`
+	P50Ms  float64 `json:"p50Ms"`
 }
 
 type JsonResult struct {

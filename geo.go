@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"net"
+	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -24,86 +26,111 @@ func checkIPGeo(geoDB *geoip2.Reader, ip net.IP) (string, error) {
 	return record.Country.IsoCode, nil
 }
 
-// 处理加密DNS地址，
-// 示例返回值
-// 208.67.220.123,208.67.220.123,US
-// https://doh.familyshield.opendns.com/dns-query,146.112.41.3,US
-// tls://familyshield.opendns.com,208.67.222.123,US
-// https://freedns.controld.com/p3,...
-// https://dns.bebasid.com/unfiltered,...
-// 2620:119:53::53,...
-// https://doh.cleanbrowsing.org/doh/family-filter/,...
-func CheckGeo(geoDB *geoip2.Reader, _server string, preferIPv4 bool) (string, string, error) {
-	server := strings.TrimSpace(_server)
-	server = strings.TrimSuffix(server, "/")
+type dnsTarget struct {
+	host    string
+	address string
+	useTLS  bool
+}
+
+func parseDNSTarget(server string) (dnsTarget, error) {
+	server = strings.TrimSpace(server)
 	if server == "" {
-		return "0.0.0.0", "PRIVATE", fmt.Errorf("服务器地址为空")
+		return dnsTarget{}, fmt.Errorf("服务器地址为空")
 	}
-	var ip net.IP
 	if strings.Contains(server, "://") {
-		// URL
-		server = strings.TrimPrefix(server, "https://")
-		server = strings.TrimPrefix(server, "tls://")
-		server = strings.TrimPrefix(server, "quic://")
-		server = strings.TrimPrefix(server, "http://")
-
-		if strings.Contains(server, "/") {
-			// 带路径
-			parts := strings.SplitN(server, "/", 2)
-			server = parts[0]
+		endpoint, err := url.Parse(server)
+		if err != nil {
+			return dnsTarget{}, err
 		}
-		if strings.Contains(server, "[") && strings.Contains(server, "]") {
-			// IPv6 网址
-			server = strings.SplitN(server, "]", 2)[0]
-			server = strings.TrimPrefix(server, "[")
-		} else if strings.Contains(server, ":") {
-			// 普通 URL 带端口
-			parts := strings.SplitN(server, ":", 2)
-			server = parts[0]
+		if strings.Count(endpoint.Host, ":") > 1 && !strings.HasPrefix(endpoint.Host, "[") {
+			return dnsTarget{}, fmt.Errorf("URL 中的 IPv6 地址必须用方括号括起")
 		}
-		// 解析成 IP
-		ips, err := net.LookupIP(server)
-		ipc := len(ips)
-		if err != nil || ipc == 0 {
-			// 无法解析IP地址
-			return "0.0.0.0", "PRIVATE", fmt.Errorf("无法解析IP地址")
+		host := endpoint.Hostname()
+		if host == "" {
+			return dnsTarget{}, fmt.Errorf("服务器主机名为空")
 		}
-		if ipc == 1 {
-			// 只有一个IP地址
-			ip = ips[0]
-		} else {
-			// 多个 IP 地址
-			if preferIPv4 {
-				for _, _ip := range ips {
-					if _ip.To4() != nil {
-						ip = _ip
-						break
-					}
-				}
-				if ip == nil {
-					ip = ips[0]
-				}
-			} else {
-				ip = ips[0]
+		address := host
+		if port := endpoint.Port(); port != "" || strings.HasSuffix(endpoint.Host, ":") {
+			if err := validatePort(port); err != nil {
+				return dnsTarget{}, err
 			}
+			address = net.JoinHostPort(host, port)
 		}
+		switch endpoint.Scheme {
+		case "http", "https":
+			if endpoint.Path == "" {
+				endpoint.Path = "/dns-query"
+			}
+			return dnsTarget{host: host, address: endpoint.String()}, nil
+		case "tls", "quic":
+			if (endpoint.Path != "" && endpoint.Path != "/") || endpoint.RawQuery != "" || endpoint.ForceQuery || endpoint.Fragment != "" {
+				return dnsTarget{}, fmt.Errorf("%s 地址只接受主机和端口", endpoint.Scheme)
+			}
+			if endpoint.Scheme == "quic" {
+				address = "quic://" + address
+			}
+			return dnsTarget{host: host, address: address, useTLS: endpoint.Scheme == "tls"}, nil
+		default:
+			return dnsTarget{}, fmt.Errorf("不支持的 DNS 协议 %q", endpoint.Scheme)
+		}
+	}
+
+	if ip, err := netip.ParseAddr(server); err == nil {
+		return dnsTarget{host: server, address: ip.String()}, nil
+	}
+	if strings.ContainsAny(server, ":[]") {
+		host, port, err := net.SplitHostPort(server)
+		if err != nil {
+			return dnsTarget{}, err
+		}
+		if host == "" {
+			return dnsTarget{}, fmt.Errorf("服务器主机名为空")
+		}
+		if err := validatePort(port); err != nil {
+			return dnsTarget{}, err
+		}
+		return dnsTarget{host: host, address: net.JoinHostPort(host, port)}, nil
+	}
+	return dnsTarget{host: server, address: server}, nil
+}
+
+func validatePort(port string) error {
+	number, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || number == 0 {
+		return fmt.Errorf("无效的服务器端口 %q", port)
+	}
+	return nil
+}
+
+func CheckGeo(geoDB *geoip2.Reader, server string, preferIPv4 bool) (string, string, error) {
+	target, err := parseDNSTarget(server)
+	if err != nil {
+		return "0.0.0.0", "PRIVATE", err
+	}
+	return checkHostGeo(geoDB, target.host, preferIPv4)
+}
+
+func checkHostGeo(geoDB *geoip2.Reader, host string, preferIPv4 bool) (string, string, error) {
+	var ip net.IP
+	if address, err := netip.ParseAddr(host); err == nil {
+		ip = address.AsSlice()
 	} else {
-		// IP 或如 localhost 一样的主机名
-		parts := strings.SplitN(server, ":", 2)
-		if len(parts) > 1 {
-			what := parts[1]
-			whatInt, err := strconv.Atoi(what)
-			if err == nil && whatInt > 0 && whatInt < 65536 {
-				// 端口
-				server = parts[0]
-			}
+		ips, err := net.LookupIP(host)
+		if err != nil {
+			return "0.0.0.0", "PRIVATE", fmt.Errorf("无法解析主机 %q: %w", host, err)
 		}
-
-		ips, err := net.LookupIP(server)
-		if err != nil || len(ips) == 0 {
-			return "0.0.0.0", "PRIVATE", fmt.Errorf("本地解析器无法解析主机IP地址")
+		if len(ips) == 0 {
+			return "0.0.0.0", "PRIVATE", fmt.Errorf("主机 %q 没有 IP 地址", host)
 		}
 		ip = ips[0]
+		if preferIPv4 {
+			for _, candidate := range ips {
+				if candidate.To4() != nil {
+					ip = candidate
+					break
+				}
+			}
+		}
 	}
 	if ip.IsPrivate() || ip.IsUnspecified() {
 		return ip.String(), "PRIVATE", nil
