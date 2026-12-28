@@ -15,25 +15,27 @@ func TestCheckGeo(t *testing.T) {
 	serversOK := []string{
 		"1.1.1.1:53",
 		"114.114.114.114",
-
+		"192.168.1.1",
 		"119.29.29.29",
 		"2402:4e00::",
-		"https://dns.google/dns-query",
-		"tls://dns.cloudflare.com",
-		"quic://dns.google:853",
 		"1.1.1.1:5353",
-		// 特殊情况
-		"https://freedns.controld.com/p3",
-		"https://dns.bebasid.com/unfiltered",
 		"2620:119:53::53",
-		"https://doh.cleanbrowsing.org/doh/family-filter/",
-		// 无理取闹
-		"https://1:1:1:1:1:1",
+		"[::1]:5353",
 	}
 	serversErr := []string{
-		"192.168.1.1",
-		"https://dns.benchmark.Go",
+		"https://1:1:1:1:1:1",
 		"",
+	}
+	if !testing.Short() {
+		serversOK = append(serversOK,
+			"https://dns.google/dns-query",
+			"tls://dns.cloudflare.com",
+			"quic://dns.google:853",
+			"https://freedns.controld.com/p3",
+			"https://dns.bebasid.com/unfiltered",
+			"https://doh.cleanbrowsing.org/doh/family-filter/",
+		)
+		serversErr = append(serversErr, "https://no-such-host.invalid")
 	}
 
 	// 测试正确的服务器地址

@@ -13,62 +13,31 @@ import (
 )
 
 // 具体工作实现
-func runDnspyre(geoDB *geoip2.Reader, preferIPv4 bool, noAAAA bool, server, domainsPath string, duration, concurrency int, probability float64) utils.JsonResult {
-
+func runDnspyre(geoDB *geoip2.Reader, preferIPv4 bool, noAAAA bool, server, domainsPath string, duration, concurrency int) utils.JsonResult {
 	log.WithFields(log.Fields{
 		"目标": server,
 		"时间": fmt.Sprintf("%ds", duration),
 		"并发": concurrency,
-		"概率": fmt.Sprintf("%.2f", probability),
 	}).Infof("\x1b[32m%s 开始测试\x1b[0m", server)
-	// 先获取服务器地理信息
-	ip, geoCode, err := CheckGeo(geoDB, server, preferIPv4)
+	target, err := parseDNSTarget(server)
 	if err != nil {
-		log.WithFields(log.Fields{
-			"目标": server,
-			"错误": err,
-		}).Errorf("\x1b[31m%s 解析失败\x1b[0m", server)
+		log.WithError(err).WithField("目标", server).Error("DNS 服务器地址无效")
 		return utils.JsonResult{}
-	} else {
-		log.WithFields(log.Fields{
-			"目标": server,
-			"IP": ip,
-			"代码": geoCode,
-		}).Infof("\x1b[32m%s 成功解析\x1b[0m", server)
 	}
 
-	// 配置 dnspyre benchmark
-	queryTypes := []string{"A"}
-	if !noAAAA {
-		queryTypes = append(queryTypes, "AAAA")
+	ip, geoCode, err := checkHostGeo(geoDB, target.host, preferIPv4)
+	if err != nil {
+		log.WithError(err).WithField("目标", server).Error("无法查询 DNS 服务器归属地")
+		return utils.JsonResult{}
 	}
-
-	// 使用 @ 前缀引用域名文件
-	queries := []string{"@" + domainsPath}
-
-	bench := &dnsbench.Benchmark{
-		Server:         server,
-		Types:          queryTypes,
-		Duration:       time.Duration(duration) * time.Second,
-		Concurrency:    uint32(concurrency),
-		Probability:    probability,
-		Queries:        queries,
-		Count:          0, // 使用 Duration 模式
-		Silent:         true,
-		JSON:           true,
-		Recurse:        true,
-		Edns0:          1232,
-		RequestTimeout: 5 * time.Second,
-		ConnectTimeout: 1 * time.Second,
-		ReadTimeout:    3 * time.Second,
-		WriteTimeout:   1 * time.Second,
-	}
-
 	log.WithFields(log.Fields{
 		"目标": server,
-	}).Infof("\x1b[32m%s 开始测试\x1b[0m", server)
+		"IP": ip,
+		"代码": geoCode,
+	}).Infof("\x1b[32m%s 成功解析\x1b[0m", server)
 
 	// 运行 benchmark
+	bench := newDNSBenchmark(target, domainsPath, noAAAA, duration, concurrency)
 	ctx := context.Background()
 	benchStart := time.Now()
 	stats, err := bench.Run(ctx)
@@ -108,6 +77,30 @@ func runDnspyre(geoDB *geoip2.Reader, preferIPv4 bool, noAAAA bool, server, doma
 		}).Infof("\x1b[32m%s 测试完成\x1b[0m", server)
 	}
 	return result
+}
+
+func newDNSBenchmark(target dnsTarget, domainsPath string, noAAAA bool, duration, concurrency int) *dnsbench.Benchmark {
+	queryTypes := []string{"A"}
+	if !noAAAA {
+		queryTypes = append(queryTypes, "AAAA")
+	}
+	return &dnsbench.Benchmark{
+		Server:         target.address,
+		DOT:            target.useTLS,
+		Types:          queryTypes,
+		Duration:       time.Duration(duration) * time.Second,
+		Concurrency:    uint32(concurrency),
+		Probability:    1.0,
+		Queries:        []string{"@" + domainsPath},
+		Silent:         true,
+		JSON:           true,
+		Recurse:        true,
+		Edns0:          1232,
+		RequestTimeout: 5 * time.Second,
+		ConnectTimeout: 1 * time.Second,
+		ReadTimeout:    3 * time.Second,
+		WriteTimeout:   1 * time.Second,
+	}
 }
 
 // convertDnspyreResult 将 dnspyre 的 ResultStats 转换为 utils.JsonResult
@@ -155,23 +148,26 @@ func convertDnspyreResult(stats []*dnsbench.ResultStats, benchDuration time.Dura
 		TotalIDmismatch:          totalCounters.IDmismatch,
 		TotalTruncatedResponses:  totalCounters.Truncated,
 		QuestionTypes:            qtypeTotals,
-		QueriesPerSecond:         math.Round(float64(totalCounters.Total)/benchDuration.Seconds()*100) / 100,
 		BenchmarkDurationSeconds: roundDuration(benchDuration).Seconds(),
+	}
+	if benchDuration > 0 {
+		result.QueriesPerSecond = math.Round(float64(totalCounters.Total)/benchDuration.Seconds()*100) / 100
 	}
 
 	// 添加延迟统计
 	if mergedHist != nil && mergedHist.Hist != nil {
 		hist := mergedHist.Hist
+		const nanosPerMs = float64(time.Millisecond)
 		result.LatencyStats = utils.LatencyStats{
-			MinMs:  roundDuration(time.Duration(hist.Min())).Milliseconds(),
-			MeanMs: roundDuration(time.Duration(hist.Mean())).Milliseconds(),
-			StdMs:  roundDuration(time.Duration(hist.StdDev())).Milliseconds(),
-			MaxMs:  roundDuration(time.Duration(hist.Max())).Milliseconds(),
-			P99Ms:  roundDuration(time.Duration(hist.ValueAtQuantile(99))).Milliseconds(),
-			P95Ms:  roundDuration(time.Duration(hist.ValueAtQuantile(95))).Milliseconds(),
-			P90Ms:  roundDuration(time.Duration(hist.ValueAtQuantile(90))).Milliseconds(),
-			P75Ms:  roundDuration(time.Duration(hist.ValueAtQuantile(75))).Milliseconds(),
-			P50Ms:  roundDuration(time.Duration(hist.ValueAtQuantile(50))).Milliseconds(),
+			MinMs:  float64(hist.Min()) / nanosPerMs,
+			MeanMs: hist.Mean() / nanosPerMs,
+			StdMs:  hist.StdDev() / nanosPerMs,
+			MaxMs:  float64(hist.Max()) / nanosPerMs,
+			P99Ms:  float64(hist.ValueAtQuantile(99)) / nanosPerMs,
+			P95Ms:  float64(hist.ValueAtQuantile(95)) / nanosPerMs,
+			P90Ms:  float64(hist.ValueAtQuantile(90)) / nanosPerMs,
+			P75Ms:  float64(hist.ValueAtQuantile(75)) / nanosPerMs,
+			P50Ms:  float64(hist.ValueAtQuantile(50)) / nanosPerMs,
 		}
 	}
 

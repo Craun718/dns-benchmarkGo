@@ -26,12 +26,15 @@
 
 在本仓库的 [releases](https://github.com/NtskwK/dns-benchmarkGo/releases) 页面中按你的系统架构进行下载后点击运行即可。
 
-程序默认使用多线程模式，以加快测试速度。但是默认参数 10 个线程需要至少上下行 1 MB/s 网络和至少 4 核心处理器。
-如果网络或处理器不好，会导致测试结果不准确，请通过`-w` 参数降低线程数。
+默认同时测试最多 20 台服务器，每台服务器并发发送 10 个查询。用 `-w` 调整同时测试的服务器数，用 `-c` 调整每台服务器的并发数。
 
 测试完成后会输出到当前目录下形如 `dnspy_result_2024-11-07-17-32-13.json` 的 JSON 文件中。
 
-按程序提示输入 `Y` 或 `y` 或直接回车，会自动打开数据分析面板网站，点击网站右上角的 `读取分析` 按钮，选择你刚才的 JSON 文件，就可以看到可视化测试结果了。
+按程序提示输入 `Y` 或直接回车，会在 `http://127.0.0.1:8007` 打开分析面板并自动载入本次结果。也可以运行 `dns-benchmarkGo 结果.json` 直接分析已有结果。
+
+### 基准结果变更
+
+查询采样率现固定为 100%，延迟使用小数毫秒。已有 JSON 可以直接打开。比较不同版本生成的 QPS 或排名时，请用同一版本和相同参数重新测试。
 
 ### 源码模式下运行
 
@@ -48,11 +51,19 @@
   git submodule update --init --recursive
   ```
 
-#### 2. 运行
+#### 2. 构建前端并运行
+
+安装 `go.mod` 要求的 Go 版本和 Node.js（建议使用 22 LTS）。使用 `web/package.json` 声明的 pnpm 版本，例如通过 Corepack 在 `web` 目录运行以下命令。
 
   ```bash
+  cd web
+  corepack pnpm install --frozen-lockfile
+  corepack pnpm build
+  cd ..
   go run .
   ```
+
+如果已在 PATH 中安装对应版本的 pnpm，也可以在仓库根目录执行 `make run`。
 
 ## 可用参数
 
@@ -63,7 +74,6 @@ $dns-benchmarkGo --help
   -c, --concurrency int   每个测试并发数
                            (default 10)
   -d, --domains string    要批量测试的域名数据存储的文件路径
-                          必须是相对当前程序工作路径的文件路径
                           文件内部格式是一行一条
                           不修改则使用内置的10000个热门域名
                            (default "@sampleDomains@")
@@ -98,7 +108,7 @@ $dns-benchmarkGo --help
 
 编译所需环境：
 
-- 你的电脑上需要有 `Go` 环境、`curl` 命令，最好有`make`命令，不然你可能需要手动执行`makefile`中的内容
+- 需要 `go.mod` 要求的 Go 版本、Node.js、`web/package.json` 声明版本的 pnpm 和 `make`。可选的地理数据更新需要 `curl`。
 
 - 能够访问 Github 下载资源文件
 
@@ -121,7 +131,6 @@ operable program or batch file.
 
   ```bash
   git submodule update --init --recursive
-  cd src
   ```
 
 #### 2. 更新数据文件（可选）
@@ -131,8 +140,6 @@ operable program or batch file.
   make update 
   # 更新geodata
   make update-geodata 
-  # 更新测试用域名
-  make update-domains
   # 更新 dnspyre 子模块
   make update-dnspyre
   ```

@@ -53,7 +53,7 @@ func ScoreBenchmarkResult(r JsonResult) ScoreResult {
 	// 计算延迟评分：综合平均延迟和标准差，考虑延迟的稳定性
 	var latencyScore float64
 	// 综合平均值和中位数
-	meanMS := float64((r.LatencyStats.MeanMs + r.LatencyStats.P50Ms) / 2)
+	meanMS := (r.LatencyStats.MeanMs + r.LatencyStats.P50Ms) / 2
 
 	if meanMS < LatencyRangeMin || meanMS > LatencyRangeMax {
 		// 无效的平均延迟，得分为0
@@ -62,7 +62,7 @@ func ScoreBenchmarkResult(r JsonResult) ScoreResult {
 		// 如果平均延迟在满分阈值和 0.1ms 之间，线性计算分数
 		baseScore := 100 - (meanMS-LatencyFullMarkPoint)*100/(LatencyRangeMax-LatencyFullMarkPoint)
 		// 考虑标准差，引入较轻的惩罚因子，使得延迟波动大的情况得分稍低
-		stabilityFactor := 1 / (1 + 0.5*math.Pow(float64(r.LatencyStats.StdMs)/meanMS, 2))
+		stabilityFactor := 1 / (1 + 0.5*math.Pow(r.LatencyStats.StdMs/meanMS, 2))
 		latencyScore = baseScore * (0.8 + 0.2*stabilityFactor)
 	}
 	// 确保最终分数在0-100之间
