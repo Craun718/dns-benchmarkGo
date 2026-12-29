@@ -51,5 +51,39 @@
     "europe": "Europe",
     "china": "China",
     "global": "CDN"
+  },
+  "desktop": {
+    "benchmark": "Benchmark",
+    "analysis": "Analysis",
+    "save": "Save JSON",
+    "source": "Server source",
+    "manual": "Enter servers",
+    "file": "From file",
+    "add_builtin_servers": "Add Built-in Servers",
+    "choose_file": "Choose file",
+    "reset_domains": "Use built-in domains",
+    "builtin_domains": "Built-in domains",
+    "Duration": "Seconds per server",
+    "Concurrency": "Queries in parallel",
+    "Workers": "Servers in parallel",
+    "PreferIPv4": "Prefer IPv4",
+    "NoAAAARecord": "Skip AAAA queries",
+    "start": "Run benchmark",
+    "cancel": "Cancel",
+    "select_servers": "Enter a server or choose a server list.",
+    "servers": "Servers",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "cancelling": "Cancelling",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "open": "Open JSON…",
+    "domains": "Domain list",
+    "progress": "Benchmark progress",
+    "state": "Status",
+    "empty": "No benchmark run yet"
   }
 }

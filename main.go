@@ -18,7 +18,7 @@ import (
 
 func main() {
 	InitLog(false, "info")
-	if err := run(os.Args[1:], os.Stdin); err != nil && !errors.Is(err, flag.ErrHelp) {
+	if err := launch(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
 		if log.IsLevelEnabled(log.ErrorLevel) {
 			log.WithError(err).Error("程序退出")
 		} else {
@@ -53,7 +53,7 @@ func run(args []string, input io.Reader) error {
 		if err != nil {
 			return err
 		}
-		return openAnalysis(result)
+		return viewAnalysis(result)
 	}
 
 	answers := bufio.NewReader(input)
@@ -61,13 +61,13 @@ func run(args []string, input io.Reader) error {
 	if err != nil {
 		return err
 	}
-	log.Info("是否使用默认浏览器打开可视化数据分析网站[Y/n]")
+	log.Info("是否打开可视化数据分析[Y/n]")
 	var answer string
 	fmt.Fscanln(answers, &answer)
 	if strings.EqualFold(answer, "n") {
 		return nil
 	}
-	return openAnalysis(result)
+	return viewAnalysis(result)
 }
 
 func runBenchmark(cfg Config, input io.Reader) (string, error) {

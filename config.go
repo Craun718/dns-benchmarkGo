@@ -51,6 +51,7 @@ func InitFlags(args []string) (Config, error) {
 	flag.BoolVar(&cfg.NoAAAARecord, "no-aaaa", false, "\x1b[32m每个测试不解析 AAAA 记录\x1b[0m\n")
 	flag.StringVarP(&cfg.OutputPath, "output", "o", "", "\x1b[32m输出结果的文件路径\n必须是相对当前程序工作路径的文件路径\n不指定则输出到当前工作路径下的 dnspy_result_<当前时间>.json\x1b[0m\n")
 	flag.StringVarP(&cfg.FnGeo, "geo", "g", "", "\x1b[32m独立功能: 使用 GeoIP 数据库进行 IP 或域名归属地查询\x1b[0m\n")
+	flag.Bool("cli", false, "强制进入命令行模式")
 	// 使用说明
 	flag.SetOutput(os.Stdout)
 	flag.Usage = func() {
@@ -64,6 +65,7 @@ func InitFlags(args []string) (Config, error) {
 				"\x1b[32m测试单个服务器\x1b[0m\n\n" +
 				"\x1b[33mdns-benchmarkGo dns-benchmarkGo_benchmark_2024-10-22-08-18.json\x1b[0m\n\n" +
 				"\x1b[32m对测试结果进行可视化分析\x1b[0m\n\n" +
+				"图形界面: dns-benchmarkGo --gui [result.json]\n\n" +
 				"参数说明:\n")
 		flag.PrintDefaults()
 	}
