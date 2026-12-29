@@ -10,6 +10,11 @@ on:
     branches:
       - "**"
   workflow_dispatch:
+    inputs:
+      desktop_acceptance_passed:
+        description: Desktop acceptance checks passed for this stable tag
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,7 +30,7 @@ jobs:
       - id: set_tag
         run: |
           # 检查标签格式
-          if [[ ${{ github.ref }} =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*)?$ ]]; then
+          if [[ $GITHUB_REF =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*)?$ ]]; then
             is_release=true
             tag=${GITHUB_REF#refs/tags/}
             echo "Release tag format is valid: $tag"
@@ -40,22 +45,20 @@ jobs:
             tag=$(date "+$tag-%y%m%d-$(git rev-parse --short HEAD)")
           fi
 
-          if ! $($is_release) ; then
+          if [[ $is_release == false ]]; then
             prefix=${tag%-*-*}
-            suffix=${tag#$prefix-}
+            suffix=${tag#"$prefix"-}
             tag="$prefix-ci.$suffix"
           fi
 
           # 检查是否为预发布版本
           is_prerelease=false
-          if [[ $tag =~ .*alpha.* || $tag =~ .*beta.* || $tag =~ .*rc.* || $tag =~ .*dev.* || $tag =~ .*-ci.* ]]; then
+          if [[ $tag == *-* ]]; then
             is_prerelease=true
             echo "This is a pre-release version"
           fi
 
-          echo tag=$tag | tee -a $GITHUB_OUTPUT
-          echo is_release=$is_release | tee -a $GITHUB_OUTPUT
-          echo is_prerelease=$is_prerelease | tee -a $GITHUB_OUTPUT
+          printf "tag=%s\nis_release=%s\nis_prerelease=%s\n" "$tag" "$is_release" "$is_prerelease" >> "$GITHUB_OUTPUT"
     outputs:
       tag: ${{ steps.set_tag.outputs.tag }}
       is_release: ${{ steps.set_tag.outputs.is_release }}
@@ -121,13 +124,51 @@ jobs:
         run: go test -short ./...
 
       - name: Build
+        env:
+          CGO_ENABLED: "0"
+          GOTOOLCHAIN: go1.27.3
+          RELEASE_TAG: ${{ needs.meta.outputs.tag }}
         shell: bash
         run: |
           if [ "${{ matrix.name }}" == "windows" ]; then
             go build -ldflags "-s -w" -tags release -o release/dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}.exe .
           else
-            go build -ldflags "-s -w" -tags release -o release/dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }} .
+            binary=release/dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}
+            go build -ldflags "-s -w" -tags release -o "$binary" .
+            bash packaging/package.sh "${{ matrix.name }}" "${{ matrix.arch }}" "$RELEASE_TAG" "$binary"
           fi
+
+      - name: Smoke test headless Linux
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          binary="dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}"
+          docker run --rm -i -v "$PWD/release:/app:ro" ubuntu:24.04 bash -es -- "$binary" <<'SMOKE'
+            binary="/app/$1"
+            "$binary" --help
+            fixture="/tmp/历史 results.json"
+            printf "%s\n" "{\"historical.example\":{}}" > "$fixture"
+            "$binary" "$fixture" &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
+            for ((i=0; i<50; i++)); do
+              if { exec 3<>/dev/tcp/127.0.0.1/8007; } 2>/dev/null; then
+                printf "GET /api/data HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3
+                grep -F "historical.example" <&3
+                exit
+              fi
+              kill -0 "$pid"
+              sleep 0.2
+            done
+            exit 1
+          SMOKE
+
+      - name: Smoke test redirected Windows CLI
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          "" | & "./release/dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}.exe" --cli --help > help.txt
+          if ($LASTEXITCODE -ne 0 -or -not (Select-String -Path help.txt -Pattern 'dns-benchmarkGo')) { exit 1 }
 
       - uses: actions/upload-artifact@v4
         if: matrix.name == 'windows'
@@ -165,7 +206,7 @@ jobs:
           GITHUB_REPO: ${{ github.repository }}
 
   release:
-    if: ${{ needs.meta.outputs.is_release == 'true' }}
+    if: ${{ needs.meta.outputs.is_release == 'true' && (needs.meta.outputs.is_prerelease == 'true' || (github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_passed)) }}
     needs: [meta, build, changelog]
     runs-on: ubuntu-latest
     steps:

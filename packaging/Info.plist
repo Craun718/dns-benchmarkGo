@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.ntskwk.dns-benchmarkgo</string>
+    <key>CFBundleName</key>
+    <string>DNS Benchmark</string>
+    <key>CFBundleExecutable</key>
+    <string>dns-benchmarkGo</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>LSEnvironment</key>
+    <dict>
+        <key>DNS_BENCHMARK_GUI</key>
+        <string>1</string>
+    </dict>
+</dict>
+</plist>

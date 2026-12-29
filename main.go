@@ -2,13 +2,13 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/NtskwK/dns-benchmarkGo/utils"
@@ -18,7 +18,7 @@ import (
 
 func main() {
 	InitLog(false, "info")
-	if err := run(os.Args[1:], os.Stdin); err != nil && !errors.Is(err, flag.ErrHelp) {
+	if err := launch(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
 		if log.IsLevelEnabled(log.ErrorLevel) {
 			log.WithError(err).Error("程序退出")
 		} else {
@@ -53,7 +53,7 @@ func run(args []string, input io.Reader) error {
 		if err != nil {
 			return err
 		}
-		return openAnalysis(result)
+		return viewAnalysis(result)
 	}
 
 	answers := bufio.NewReader(input)
@@ -61,73 +61,20 @@ func run(args []string, input io.Reader) error {
 	if err != nil {
 		return err
 	}
-	log.Info("是否使用默认浏览器打开可视化数据分析网站[Y/n]")
+	log.Info("是否打开可视化数据分析[Y/n]")
 	var answer string
 	fmt.Fscanln(answers, &answer)
 	if strings.EqualFold(answer, "n") {
 		return nil
 	}
-	return openAnalysis(result)
+	return viewAnalysis(result)
 }
 
 func runBenchmark(cfg Config, input io.Reader) (string, error) {
 	started := time.Now()
-	servers, err := loadServers(cfg, input)
+	resultJSON, err := benchmark(context.Background(), cfg, input, nil)
 	if err != nil {
 		return "", err
-	}
-	domains, err := loadDomains(cfg.DomainsDataPath)
-	if err != nil {
-		return "", err
-	}
-
-	tempDir, err := os.MkdirTemp("", "dnspy")
-	if err != nil {
-		return "", fmt.Errorf("无法创建临时目录: %w", err)
-	}
-	defer os.RemoveAll(tempDir)
-	domainsPath := filepath.Join(tempDir, "domains")
-	if err := os.WriteFile(domainsPath, []byte(strings.Join(domains, "\n")+"\n"), 0600); err != nil {
-		return "", fmt.Errorf("无法写入本次压测的域名列表: %w", err)
-	}
-
-	geoDB, err := InitGeoDB()
-	if err != nil {
-		return "", fmt.Errorf("无法打开 GeoIP 数据库: %w", err)
-	}
-	defer geoDB.Close()
-
-	log.Infof("需要测试的服务器数量: %d", len(servers))
-	results := make(utils.BenchmarkResult, len(servers))
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	semaphore := make(chan struct{}, min(cfg.Workers, len(servers)))
-	for _, server := range servers {
-		semaphore <- struct{}{}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			defer func() { <-semaphore }()
-			result := runDnspyre(geoDB, cfg.PreferIPv4, cfg.NoAAAARecord, server, domainsPath, cfg.Duration, cfg.Concurrency)
-			mu.Lock()
-			if results[server].TotalRequests == 0 || result.TotalRequests > 0 {
-				results[server] = result
-			}
-			mu.Unlock()
-		}()
-	}
-	wg.Wait()
-	var totalRequests int64
-	for _, result := range results {
-		totalRequests += result.TotalRequests
-	}
-	if totalRequests == 0 {
-		return "", errors.New("压测未发出任何 DNS 查询")
-	}
-
-	resultJSON, err := results.String()
-	if err != nil {
-		return "", fmt.Errorf("无法编码压测结果: %w", err)
 	}
 	path := cfg.OutputPath
 	if path == "" {
@@ -148,6 +95,9 @@ func loadServers(cfg Config, input io.Reader) ([]string, error) {
 		return cfg.Servers, nil
 	}
 	if path == "" {
+		if input == nil {
+			return nil, errors.New("请指定 DNS 服务器或选择内置列表")
+		}
 		log.Info("是否使用内置的世界 DNS 服务器数据开始测试(服务器很多,需要测试一段时间)? [y/N]")
 		var answer string
 		fmt.Fscanln(input, &answer)

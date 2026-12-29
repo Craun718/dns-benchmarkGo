@@ -36,9 +36,7 @@ export default function NavBar() {
           <NavbarItem>
             <ThemeSwitcher />
           </NavbarItem>
-          <NavbarItem>
-            <Upload />
-          </NavbarItem>
+          <NavbarItem><Upload /></NavbarItem>
         </NavbarContent>
       </Navbar>
     </div>

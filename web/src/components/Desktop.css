@@ -1,0 +1,452 @@
+.desktop-shell {
+  --desktop-canvas: #fefefe;
+  --desktop-toolbar: #f7f7f8;
+  --desktop-panel: #f3f3f5;
+  --desktop-control: #fff;
+  --desktop-hover: #ebebee;
+  --desktop-selection: #e7e7eb;
+  --desktop-stripe: #f6f6f8;
+  --desktop-line: rgb(34 35 40 / 11%);
+  --desktop-control-line: rgb(34 35 40 / 17%);
+  --desktop-ink: #202127;
+  --desktop-muted: #5e606b;
+  --desktop-accent: #005ecf;
+  --desktop-action: #0867d7;
+  --desktop-action-hover: #005abd;
+  --desktop-toolbar-height: 52px;
+  min-height: 100vh;
+  color-scheme: light;
+  background: var(--desktop-canvas);
+  color: var(--desktop-ink);
+  font: 13px/1.5 system-ui, sans-serif;
+}
+
+.dark .desktop-shell {
+  --desktop-canvas: #232429;
+  --desktop-toolbar: #2c2d33;
+  --desktop-panel: #292a30;
+  --desktop-control: #34353d;
+  --desktop-hover: #3a3b43;
+  --desktop-selection: #41424a;
+  --desktop-stripe: #2a2b31;
+  --desktop-line: rgb(255 255 255 / 11%);
+  --desktop-control-line: rgb(255 255 255 / 19%);
+  --desktop-ink: #f1f1f4;
+  --desktop-muted: #b1b2bd;
+  --desktop-accent: #88b9ff;
+  --desktop-action: #1965c0;
+  --desktop-action-hover: #1559aa;
+  color-scheme: dark;
+}
+
+.desktop-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 22px;
+  padding: 0 18px;
+  min-height: var(--desktop-toolbar-height);
+  background: var(--desktop-toolbar);
+  border-bottom: 1px solid var(--desktop-line);
+}
+
+.desktop-title {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.desktop-toolbar nav,
+.desktop-tools,
+.desktop-file,
+.desktop-run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desktop-tools {
+  margin-inline-start: auto;
+  padding-block: 6px;
+}
+
+.desktop-toolbar .desktop-theme {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  padding-inline: 0;
+  font-size: 16px;
+}
+
+.desktop-toolbar button,
+.desktop-toolbar select,
+.desktop-configuration button,
+.desktop-configuration select,
+.desktop-configuration textarea,
+.desktop-configuration input[type="number"] {
+  min-height: 29px;
+  padding: 3px 9px;
+  border: 1px solid var(--desktop-control-line);
+  border-radius: 6px;
+  color: inherit;
+  background: var(--desktop-control);
+}
+
+.desktop-toolbar button,
+.desktop-toolbar select {
+  border-color: transparent;
+  background: transparent;
+}
+
+.desktop-toolbar nav {
+  gap: 3px;
+}
+
+.desktop-toolbar nav button {
+  padding-inline: 11px;
+  color: var(--desktop-muted);
+}
+
+.desktop-toolbar nav button[aria-current="page"] {
+  background: var(--desktop-selection);
+  color: var(--desktop-ink);
+  font-weight: 600;
+}
+
+.desktop-shell button:disabled,
+.desktop-shell fieldset:disabled {
+  opacity: .52;
+}
+
+.desktop-shell :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--desktop-accent);
+  outline-offset: 2px;
+}
+
+.desktop-toolbar button:not(:disabled):hover,
+.desktop-configuration button:not(:disabled):hover {
+  background: var(--desktop-hover);
+}
+
+.desktop-toolbar nav button[aria-current="page"]:hover {
+  background: var(--desktop-selection);
+}
+
+.desktop-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 340px);
+  grid-template-areas: "progress configuration";
+  min-height: calc(100vh - var(--desktop-toolbar-height));
+}
+
+.desktop-configuration {
+  grid-area: configuration;
+  padding: 21px 18px;
+  border-inline-start: 1px solid var(--desktop-line);
+  background: var(--desktop-panel);
+}
+
+.desktop-configuration fieldset,
+.desktop-field,
+.desktop-checks {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.desktop-configuration fieldset {
+  gap: 15px;
+}
+
+.desktop-field {
+  gap: 5px;
+}
+
+.desktop-field > :is(span, label),
+.desktop-field:has(> select),
+.desktop-field:has(> textarea) {
+  font-weight: 500;
+}
+
+.desktop-field :is(select, textarea) {
+  font-weight: 400;
+}
+
+.desktop-field textarea::placeholder {
+  color: var(--desktop-muted);
+}
+
+.desktop-field textarea,
+.desktop-progress td:first-child:not(.desktop-empty) {
+  font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.desktop-field textarea {
+  resize: vertical;
+  min-height: 72px;
+}
+
+.desktop-file span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-file button {
+  flex-shrink: 0;
+}
+
+.desktop-server-actions {
+  justify-content: space-between;
+}
+
+.desktop-server-actions label {
+  font-weight: 500;
+}
+
+.desktop-configuration .desktop-reset {
+  justify-self: start;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  color: var(--desktop-accent);
+  background: transparent;
+}
+
+.desktop-numbers {
+  display: grid;
+  gap: 6px;
+}
+
+.desktop-numbers label {
+  grid-template-columns: 1fr 72px;
+  align-items: center;
+}
+
+.desktop-numbers input {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-checks {
+  gap: 7px;
+}
+
+.desktop-checks label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.desktop-checks input {
+  accent-color: var(--desktop-action);
+}
+
+.desktop-run {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--desktop-line);
+}
+
+.desktop-configuration .desktop-primary {
+  padding-inline: 12px;
+  border-color: transparent;
+  background: var(--desktop-action);
+  color: white;
+  font-weight: 600;
+}
+
+.desktop-configuration .desktop-primary:not(:disabled):hover {
+  background: var(--desktop-action-hover);
+}
+
+.desktop-progress {
+  grid-area: progress;
+  min-width: 0;
+}
+
+.desktop-progress > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 18px 24px 13px;
+}
+
+.desktop-progress h1 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.desktop-progress header span,
+.desktop-empty {
+  color: var(--desktop-muted);
+}
+
+.desktop-count {
+  margin-inline-start: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-progress-bar {
+  height: 4px;
+  margin: 0 24px 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--desktop-line);
+}
+
+.desktop-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--desktop-accent);
+  transition: width 240ms ease-out;
+}
+
+.desktop-progress-bar:not([aria-valuenow]) .desktop-progress-fill {
+  width: 28%;
+  animation: desktop-progress-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes desktop-progress-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(360%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-progress-fill {
+    transition: none;
+  }
+
+  .desktop-progress-bar:not([aria-valuenow]) .desktop-progress-fill {
+    margin-inline: auto;
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .desktop-progress-bar {
+    outline: 1px solid CanvasText;
+  }
+
+  .desktop-progress-fill {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+.desktop-progress-list {
+  max-height: calc(100vh - 112px);
+  margin-inline: 16px;
+  overflow: auto;
+}
+
+.desktop-progress table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+}
+
+.desktop-progress th,
+.desktop-progress td {
+  padding: 7px 8px;
+  text-align: start;
+}
+
+.desktop-progress th {
+  position: sticky;
+  top: 0;
+  background: var(--desktop-canvas);
+  border-bottom: 1px solid var(--desktop-line);
+  color: var(--desktop-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.desktop-progress th:last-child {
+  width: 10em;
+}
+
+.desktop-progress td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.desktop-progress tr:nth-child(even) td {
+  background: var(--desktop-stripe);
+}
+
+.desktop-progress .desktop-empty {
+  padding-block: 16px;
+}
+
+.desktop-error {
+  padding: 0 24px 10px;
+  color: hsl(var(--nextui-danger));
+}
+
+.desktop-shell :is(.analysis-filters, .analysis-chart) {
+  border: 1px solid var(--desktop-line);
+  border-radius: 8px;
+  background: var(--desktop-canvas);
+}
+
+.desktop-shell .analysis-filters {
+  background: var(--desktop-panel);
+}
+
+.desktop-shell .analysis-filters > header {
+  font-size: 14px;
+}
+
+.desktop-shell .analysis-description {
+  color: var(--desktop-muted);
+  font-style: normal;
+}
+
+.desktop-shell .analysis-metrics [role="tablist"] {
+  border: 1px solid var(--desktop-line);
+  border-radius: 8px;
+  background: var(--desktop-panel);
+}
+
+@media (prefers-contrast: more) {
+  .desktop-shell {
+    --desktop-line: #7a7a83;
+    --desktop-control-line: #7a7a83;
+    --desktop-muted: #36363e;
+  }
+
+  .dark .desktop-shell {
+    --desktop-line: #9999a3;
+    --desktop-control-line: #9999a3;
+    --desktop-muted: #d7d7de;
+  }
+}
+
+@media (max-width: 680px) {
+  .desktop-toolbar {
+    gap: 0 12px;
+  }
+
+  .desktop-tools {
+    margin-inline-start: 0;
+    flex-wrap: wrap;
+  }
+
+  .desktop-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "configuration"
+      "progress";
+  }
+
+  .desktop-configuration {
+    border-inline-start: 0;
+    border-bottom: 1px solid var(--desktop-line);
+  }
+
+  .desktop-progress-list {
+    max-height: 55vh;
+  }
+}
