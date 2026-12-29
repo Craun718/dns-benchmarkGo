@@ -6,9 +6,7 @@ A testing tool for evaluating the accessibility and performance of DNS servers w
 
 Written in Golang with support for Windows, macOS, and Linux.
 
-Includes a visual analysis website that gives you a clear overview of which DNS servers you can use 😊. (Opens in your system's default browser)
-
-**Web dashboard is not supported on GUI-less Linux**
+The same executable runs benchmarks from the terminal and opens a desktop interface for configuration, live progress, cancellation, and result analysis.
 
 **You must disable TUN mode and virtual network card mode in all proxy software, otherwise it will affect the test results.**
 
@@ -24,13 +22,21 @@ Includes a visual analysis website that gives you a clear overview of which DNS 
 
 ![dnspy](https://github.com/user-attachments/assets/a499d2fc-ffcd-4b71-a0dd-d6e5839792dd)
 
-Download the appropriate version for your system architecture from the [releases](https://github.com/NtskwK/dns-benchmarkGo/releases) page and run it.
+Download the amd64 or arm64 asset for your system. The releases include standalone executables, a macOS app ZIP, and a Linux Debian package. [Releases](https://github.com/NtskwK/dns-benchmarkGo/releases)
+
+| System | Desktop launch and requirements |
+| --- | --- |
+| Windows | Double-click the `.exe` in Explorer. Windows 10 and 11 require WebView2. Windows 11 24H2+ launches without a console from Explorer. Earlier versions may show a console. |
+| macOS | Unzip and open **DNS Benchmark.app** on macOS 13 or later. The binary inside the bundle also accepts terminal commands. |
+| Linux | Install the `.deb` with `sudo apt install ./<package>.deb` and open **DNS Benchmark** from the applications menu. The desktop requires GTK 4.14+ and WebKitGTK 6.0. The standalone CLI works on headless Linux. |
+
+Run `dns-benchmarkGo --gui` for desktop configuration or `dns-benchmarkGo --gui "results.json"` to open a result directly. The desktop can import and save JSON through native dialogs. Run `dns-benchmarkGo --cli` to explicitly select terminal mode, including from scripts without a console.
 
 By default, the program tests up to 20 servers at a time with 10 concurrent queries per server. Use `-w` to adjust the number of servers and `-c` to adjust per-server concurrency.
 
 After testing is complete, results will be output to a JSON file in the current directory with a name like `dnspy_result_2024-11-07-17-32-13.json`.
 
-Enter `Y` or press Enter at the prompt to open the dashboard at `http://127.0.0.1:8007` with the new results loaded. Run `dns-benchmarkGo results.json` to analyze an existing result file.
+Enter `Y` or press Enter after a benchmark to open its result in the desktop dashboard. Run `dns-benchmarkGo results.json` to analyze an existing result. If the desktop fails to start or takes more than 30 seconds to become ready, the CLI serves the dashboard at `http://127.0.0.1:8007` and tries to open your browser. Enter `n` to exit after saving the CLI result.
 
 ### Benchmark result changes
 
@@ -53,14 +59,14 @@ git submodule update --init --recursive
 
 #### 2. Build the dashboard and run
 
-Install the Go version required by `go.mod` and Node.js (22 LTS recommended). Use the pnpm version declared in `web/package.json`, for example via Corepack in the `web` directory.
+Install Go 1.27.3 and Node.js (22 LTS recommended). Use the pnpm version declared in `web/package.json`, for example via Corepack in the `web` directory.
 
 ```bash
 cd web
 corepack pnpm install --frozen-lockfile
 corepack pnpm build
 cd ..
-go run .
+go run . --gui
 ```
 
 If that pnpm version is already on your PATH, you can also run `make run` from the repository root.
@@ -108,7 +114,7 @@ Parameter Description:
 
 Build Requirements:
 
-- Install the Go version required by `go.mod`, Node.js, the pnpm version declared in `web/package.json`, and `make`. The optional geolocation data update uses `curl`.
+- Install Go 1.27.3, Node.js, the pnpm version declared in `web/package.json`, and `make`. The optional geolocation data update uses `curl`.
 
 - Ability to access Github to download resource files
 
@@ -149,6 +155,8 @@ make update-dnspyre
 ```bash
 make build
 ```
+
+The Windows manifest objects are linked by `go build`. Regenerate them after editing the manifest with `go generate -run go-winres .`. For release validation, publish a prerelease tag, verify the native launch, fallback, benchmark and file-dialog scenarios on the supported platforms, then dispatch the release workflow on the stable tag with desktop acceptance confirmed.
 
 ## Thanks
 

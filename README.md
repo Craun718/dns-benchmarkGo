@@ -6,9 +6,7 @@
 
 使用 Golang 编写支持 Windows、macOS、Linux。
 
-并且附带可视化分析网站让你一目了然的知道可以用哪些 DNS 服务器😊。（调用系统设置的默认浏览器）
-
-**Web dashboard is not support on GUI-less Linux**
+同一个可执行文件支持终端压测和桌面界面。桌面界面支持配置、查看进度、取消压测和分析结果。
 
 **必须关闭所有代理软件的 Tun 模式、虚拟网卡模式，否则会影响测试结果。**
 
@@ -24,13 +22,21 @@
 
 ![dnspy](https://github.com/user-attachments/assets/a499d2fc-ffcd-4b71-a0dd-d6e5839792dd)
 
-在本仓库的 [releases](https://github.com/NtskwK/dns-benchmarkGo/releases) 页面中按你的系统架构进行下载后点击运行即可。
+按系统架构下载 amd64 或 arm64 产物。发布页面提供裸二进制、macOS 应用 ZIP 和 Linux Debian 包。[发布页面](https://github.com/NtskwK/dns-benchmarkGo/releases)
+
+| 系统 | 桌面启动方式和要求 |
+| --- | --- |
+| Windows | 在资源管理器双击 `.exe`。Windows 10 和 11 需要 WebView2。Windows 11 24H2 及以上从资源管理器启动时不显示控制台，较旧版本可能显示控制台。 |
+| macOS | 解压后打开 **DNS Benchmark.app**，需要 macOS 13 或更新版本。应用包内的二进制也可在终端运行。 |
+| Linux | 用 `sudo apt install ./<package>.deb` 安装后，从应用菜单打开 **DNS Benchmark**。桌面需要 GTK 4.14+ 和 WebKitGTK 6.0。裸二进制的 CLI 可在无桌面的 Linux 运行。 |
+
+运行 `dns-benchmarkGo --gui` 打开配置页，或运行 `dns-benchmarkGo --gui "结果.json"` 直接进入分析页。桌面可通过系统对话框导入和保存 JSON。在无控制台的脚本中可用 `dns-benchmarkGo --cli` 显式进入命令行模式。
 
 默认同时测试最多 20 台服务器，每台服务器并发发送 10 个查询。用 `-w` 调整同时测试的服务器数，用 `-c` 调整每台服务器的并发数。
 
 测试完成后会输出到当前目录下形如 `dnspy_result_2024-11-07-17-32-13.json` 的 JSON 文件中。
 
-按程序提示输入 `Y` 或直接回车，会在 `http://127.0.0.1:8007` 打开分析面板并自动载入本次结果。也可以运行 `dns-benchmarkGo 结果.json` 直接分析已有结果。
+压测结束后输入 `Y` 或直接回车，会在桌面打开分析面板并载入本次结果。也可以运行 `dns-benchmarkGo 结果.json` 分析已有结果。如果桌面启动失败或 30 秒内未就绪，CLI 会在 `http://127.0.0.1:8007` 提供分析页面并尝试打开浏览器。输入 `n` 会在保存 CLI 结果后直接退出。
 
 ### 基准结果变更
 
@@ -53,14 +59,14 @@
 
 #### 2. 构建前端并运行
 
-安装 `go.mod` 要求的 Go 版本和 Node.js（建议使用 22 LTS）。使用 `web/package.json` 声明的 pnpm 版本，例如通过 Corepack 在 `web` 目录运行以下命令。
+安装 Go 1.27.3 和 Node.js（建议使用 22 LTS）。使用 `web/package.json` 声明的 pnpm 版本，例如通过 Corepack 在 `web` 目录运行以下命令。
 
   ```bash
   cd web
   corepack pnpm install --frozen-lockfile
   corepack pnpm build
   cd ..
-  go run .
+  go run . --gui
   ```
 
 如果已在 PATH 中安装对应版本的 pnpm，也可以在仓库根目录执行 `make run`。
