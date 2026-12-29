@@ -56,7 +56,7 @@ func findDesktop() (string, error) {
 		platformBinary += ".exe"
 	}
 	candidates := []string{filepath.Join(dir, name), filepath.Join(dir, platformBinary)}
-	for _, candidate := range append(candidates, name) {
+	for _, candidate := range append(candidates, name, platformBinary) {
 		if path, err := exec.LookPath(candidate); err == nil {
 			return path, nil
 		}
