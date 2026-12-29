@@ -6,7 +6,7 @@ A testing tool for evaluating the accessibility and performance of DNS servers w
 
 Written in Golang with support for Windows, macOS, and Linux.
 
-The same executable runs benchmarks from the terminal and opens a desktop interface for configuration, live progress, cancellation, and result analysis.
+The CLI and GUI are separate programs. The CLI runs terminal benchmarks and can launch the companion GUI to display analysis results. The desktop interface supports configuration, live progress, cancellation, and result analysis.
 
 **You must disable TUN mode and virtual network card mode in all proxy software, otherwise it will affect the test results.**
 
