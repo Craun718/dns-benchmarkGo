@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +17,11 @@ import (
 )
 
 func RunCLI(args []string, input io.Reader) error {
+	return RunCLIWithFrontend(args, input, nil)
+}
+
+// RunCLIWithFrontend supplies the browser analysis assets for the CLI executable.
+func RunCLIWithFrontend(args []string, input io.Reader, frontend fs.FS) error {
 	cfg, err := InitFlags(args)
 	InitLog(cfg.LogJSON, cfg.LogLevel)
 	if err != nil {
@@ -40,7 +46,7 @@ func RunCLI(args []string, input io.Reader) error {
 		if err != nil {
 			return err
 		}
-		return viewAnalysis(result)
+		return viewAnalysis(result, frontend)
 	}
 
 	answers := bufio.NewReader(input)
@@ -54,7 +60,7 @@ func RunCLI(args []string, input io.Reader) error {
 	if strings.EqualFold(answer, "n") {
 		return nil
 	}
-	return viewAnalysis(result)
+	return viewAnalysis(result, frontend)
 }
 
 func runBenchmark(cfg Config, input io.Reader) (string, error) {

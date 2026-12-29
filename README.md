@@ -26,9 +26,9 @@ CLI 和 GUI 是两个独立程序。CLI 负责终端压测，也可以调用配�
 
 | 系统 | GUI 启动方式和要求 |
 | --- | --- |
-| Windows | 双击 GUI 版 `.exe`，需要 WebView2。CLI 版 `.exe` 从终端运行。 |
+| Windows | 双击 GUI 版 `.exe`。CLI 版 `.exe` 从终端运行。 |
 | macOS | 下载对应架构的 GUI 可执行文件。首次运行前用 `chmod +x` 添加执行权限，然后在终端运行，例如 `./dns-benchmarkGo-gui-macos-arm64`。需要 macOS 13 或更新版本。 |
-| Linux | 用 `sudo apt install ./<GUI包>.deb` 安装后，从应用菜单打开 **DNS Benchmark**。GUI 需要 GTK 4.14+ 和 WebKitGTK 6.0。CLI 可以在无桌面的 Linux 上独立运行。 |
+| Linux | 用 `sudo apt install ./<GUI包>.deb` 安装后，从应用菜单打开 **DNS Benchmark**。GUI 需要 GTK 4.14+。CLI 可以在无桌面的 Linux 上独立运行。 |
 
 在 macOS 上运行 `make build` 后，在终端运行 `release/dns-benchmarkGo-gui-macos-*` 中对应架构的文件即可打开 GUI，运行对应的 `release/dns-benchmarkGo-cli-macos-*` 即可使用 CLI。下文用 `dns-benchmarkGo` 指代 CLI 命令。
 
@@ -59,19 +59,15 @@ CLI 和 GUI 是两个独立程序。CLI 负责终端压测，也可以调用配�
   git submodule update --init --recursive
   ```
 
-#### 2. 构建前端并运行
+#### 2. 运行原生桌面应用
 
-安装 Go 1.27.3 和 Node.js（建议使用 22 LTS）。使用 `web/package.json` 声明的 pnpm 版本，例如通过 Corepack 在 `web` 目录运行以下命令。
+安装 Go 1.27.3 后，在仓库根目录运行：
 
-  ```bash
-  cd web
-  corepack pnpm install --frozen-lockfile
-  corepack pnpm build
-  cd ..
-  go run ./cmd/dns-benchmarkGo-gui
-  ```
+```bash
+go run -tags mygo_nowebview ./cmd/dns-benchmarkGo-gui
+```
 
-如果已在 PATH 中安装对应版本的 pnpm，也可以在仓库根目录执行 `make run` 启动 CLI，或执行 `make run-gui` 启动 GUI。
+也可以运行 `make run-gui`。原生桌面应用使用 MyGo UI，构建只需要 Go。CLI 的浏览器分析页仍需要 Node.js 和 `web/package.json` 指定版本的 pnpm。安装后在仓库根目录运行 `make run` 即可构建浏览器分析页并启动 CLI。
 
 ## 可用参数
 

@@ -31,7 +31,7 @@ Architecture: $arch
 Maintainer: dns-benchmarkGo contributors <https://github.com/NtskwK/dns-benchmarkGo>
 Section: net
 Priority: optional
-Depends: libgtk-4-1 (>= 4.14), libwebkitgtk-6.0-4
+Depends: libgtk-4-1 (>= 4.14)
 Conflicts: dns-benchmarkgo
 Replaces: dns-benchmarkgo
 Description: DNS benchmark and visual result analysis

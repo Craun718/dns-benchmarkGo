@@ -26,9 +26,9 @@ Download the CLI or GUI asset for your system and architecture. CLI filenames st
 
 | System | GUI launch and requirements |
 | --- | --- |
-| Windows | Double-click the GUI `.exe`. It requires WebView2. Run the CLI `.exe` from a terminal. |
+| Windows | Double-click the GUI `.exe`. Run the CLI `.exe` from a terminal. |
 | macOS | Download the GUI executable for your architecture. Use `chmod +x` before the first run, then launch it from a terminal, for example `./dns-benchmarkGo-gui-macos-arm64`. Requires macOS 13 or later. |
-| Linux | Install the GUI package with `sudo apt install ./<gui-package>.deb`, then open **DNS Benchmark** from the applications menu. The GUI requires GTK 4.14+ and WebKitGTK 6.0. The CLI can run independently on headless Linux. |
+| Linux | Install the GUI package with `sudo apt install ./<gui-package>.deb`, then open **DNS Benchmark** from the applications menu. The GUI requires GTK 4.14+. The CLI can run independently on headless Linux. |
 
 After running `make build` on macOS, run the appropriate `release/dns-benchmarkGo-gui-macos-*` executable from a terminal to open the GUI. Run the corresponding `release/dns-benchmarkGo-cli-macos-*` executable to use the CLI. The examples below use `dns-benchmarkGo` as the CLI command name.
 
@@ -59,19 +59,15 @@ If you've already cloned the repository, you can initialize submodules with:
 git submodule update --init --recursive
 ```
 
-#### 2. Build the dashboard and run
+#### 2. Run the native desktop app
 
-Install Go 1.27.3 and Node.js (22 LTS recommended). Use the pnpm version declared in `web/package.json`, for example via Corepack in the `web` directory.
+Install Go 1.27.3, then run this from the repository root:
 
 ```bash
-cd web
-corepack pnpm install --frozen-lockfile
-corepack pnpm build
-cd ..
-go run ./cmd/dns-benchmarkGo-gui
+go run -tags mygo_nowebview ./cmd/dns-benchmarkGo-gui
 ```
 
-If that pnpm version is already on your PATH, you can also run `make run` for the CLI or `make run-gui` for the GUI from the repository root.
+You can also run `make run-gui`. The desktop app uses MyGo UI and builds with Go alone. The CLI's browser analysis page still requires Node.js and the pnpm version declared in `web/package.json`. Once installed, run `make run` from the repository root to build the browser analysis page and start the CLI.
 
 ## Available Parameters
 

@@ -14,6 +14,7 @@ import (
 	"github.com/NtskwK/dns-benchmarkGo"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
+	"github.com/egoist/mygo/ui"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -21,14 +22,14 @@ import (
 var appIcon []byte
 
 type ServerProgress struct {
-	Server string `json:"server"`
-	Status string `json:"status"`
+	Server string
+	Status string
 }
 
 type BenchmarkProgress struct {
-	Status  string           `json:"status"`
-	Error   string           `json:"error,omitempty"`
-	Servers []ServerProgress `json:"servers"`
+	Status  string
+	Error   string
+	Servers []ServerProgress
 }
 
 type Desktop struct {
@@ -45,11 +46,12 @@ type Desktop struct {
 func runDesktop(result string, ready io.Writer) error {
 	app := &Desktop{result: result, ready: ready, progress: BenchmarkProgress{Status: "idle"}}
 	defer app.stop()
-	mygo.SetFrontend(benchmark.Frontend)
-	mygo.Bind(app)
 	mygo.App.SetName("DNS Benchmark")
 	mygo.App.WhenReady(func() {
-		app.window = mygo.NewWindow(mygo.WindowOptions{Title: "DNS Benchmark", URL: "/", Width: 1000, Height: 680})
+		app.window = mygo.NewWindow(mygo.WindowOptions{
+			Title: "DNS Benchmark", Width: 1000, Height: 680, MinWidth: 420, MinHeight: 480,
+			Content: ui.View(app.view),
+		})
 		var err error
 		if runtime.GOOS == "darwin" {
 			err = mygo.App.Dock.SetIcon(appIcon)
@@ -74,8 +76,6 @@ func (d *Desktop) Ready() error {
 	d.ready = nil
 	return err
 }
-
-func (d *Desktop) Defaults() benchmark.Config { return benchmark.DefaultConfig() }
 
 func (d *Desktop) Start(cfg benchmark.Config) error {
 	if err := cfg.ValidateBenchmark(); err != nil {

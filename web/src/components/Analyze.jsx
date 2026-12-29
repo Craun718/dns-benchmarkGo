@@ -1,4 +1,3 @@
-import { copyAddress, isDesktop } from "../desktop";
 import { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -83,13 +82,7 @@ const useDebounce = (value, delay) => {
   return debouncedValue;
 };
 
-const chartAppearances = {
-  light: { bar: "#4d85ca", text: "#5e606b", grid: "rgba(34, 35, 40, 0.10)" },
-  dark: { bar: "#73a8ea", text: "#b1b2bd", grid: "rgba(255, 255, 255, 0.13)" },
-};
-
-export default function Analyze({ appearance } = {}) {
-  const chartAppearance = chartAppearances[appearance];
+export default function Analyze() {
   const { t } = useTranslation();
   const { file, jsonData } = useFile();
   const [selectedRegions, setSelectedRegions] = useState(new Set());
@@ -200,10 +193,10 @@ export default function Analyze({ appearance } = {}) {
       datasets: [{
         label: t(`score.${selectedChart}`),
         data: pageItems.map(({ value }) => value),
-        backgroundColor: chartAppearance?.bar ?? `hsla(${Math.random() * 360}, 70%, 65%, 0.6)`,
+        backgroundColor: `hsla(${Math.random() * 360}, 70%, 65%, 0.6)`,
       }],
     };
-  }, [chartItems, activePage, itemsPerPage, selectedChart, t, chartAppearance]);
+  }, [chartItems, activePage, itemsPerPage, selectedChart, t]);
 
   // 3. 优化图表配置
   const options = useMemo(() => ({
@@ -234,7 +227,7 @@ export default function Analyze({ appearance } = {}) {
       if (elements.length > 0) {
         const index = elements[0].index;
         const server = chart.data.labels[index];
-        copyAddress(server).then(() => {
+        navigator.clipboard.writeText(server).then(() => {
           toast.success(t("tip.copied"), {
             description: server,
             duration: 2000,
@@ -248,14 +241,11 @@ export default function Analyze({ appearance } = {}) {
     scales: {
       x: {
         beginAtZero: true,
-        grid: { color: chartAppearance?.grid },
-        border: { color: chartAppearance?.grid },
         // 根据不同图表类型设置不同的刻度配置
         ...(selectedChart === 'latencies' ? {
           type: 'logarithmic',
           min: 1,
           ticks: {
-            color: chartAppearance?.text,
             maxTicksLimit: 10,
             callback: function (value) {
               return value + 'ms';
@@ -265,7 +255,6 @@ export default function Analyze({ appearance } = {}) {
           type: 'logarithmic',
           min: 1,
           ticks: {
-            color: chartAppearance?.text,
             maxTicksLimit: 10,
             callback: function (value) {
               return value.toLocaleString();
@@ -275,15 +264,12 @@ export default function Analyze({ appearance } = {}) {
           type: 'linear',
           max: 100,
           ticks: {
-            color: chartAppearance?.text,
             maxTicksLimit: 10
           }
         })
       },
       y: {
         beginAtZero: true,
-        grid: { color: chartAppearance?.grid },
-        border: { color: chartAppearance?.grid },
         ticks: {
           display: false,  // 隐藏 Canvas 绘制的标签，使用外部 HTML 标签
         },
@@ -294,7 +280,7 @@ export default function Analyze({ appearance } = {}) {
         }
       },
     },
-  }), [selectedChart, t, chartAppearance]); // 添加 selectedChart 和 t 作为依赖项
+  }), [selectedChart, t]); // 添加 selectedChart 和 t 作为依赖项
 
   const filteredRegions = useMemo(
     () => availableRegions.filter((region) => region.toLowerCase().includes(searchQuery.toLowerCase())),
@@ -369,7 +355,7 @@ export default function Analyze({ appearance } = {}) {
     <div id="analyze" className="p-4 flex flex-col gap-4">
       <div className="flex flex-col md:flex-row gap-4">
         <Card className={`analysis-filters w-full md:w-[180px] shrink-0 transition-all duration-300 h-fit ${isFilterCollapsed ? 'h-[52px] overflow-hidden' : ''
-          }`} shadow={isDesktop ? "none" : undefined}>
+          }`}>
           <CardHeader
             className="font-medium text-lg px-2 py-2 cursor-pointer hover:bg-default-100"
             onClick={() => setIsFilterCollapsed(!isFilterCollapsed)}
@@ -488,11 +474,11 @@ export default function Analyze({ appearance } = {}) {
           </Tabs>
 
           {selectedRegions.size > 0 && chartItems.length > 0 ? (
-            <Card className="analysis-chart flex-1" shadow={isDesktop ? "none" : undefined}>
+            <Card className="analysis-chart flex-1">
               <CardHeader className="py-4">
                 <div className="w-full flex justify-between items-center ml-4">
                   <div className="flex items-center  gap-4">
-                    {!isDesktop && <div className="text-2xl font-bold">{t(`score.${selectedChart}`)}</div>}
+                    <div className="text-2xl font-bold">{t(`score.${selectedChart}`)}</div>
                     <div className="analysis-description text-sm text-default-500 italic">
                       {t(`score.desc_${selectedChart}`)}
                     </div>
@@ -548,7 +534,7 @@ export default function Analyze({ appearance } = {}) {
                           className="truncate w-full text-right max-w-[200px] hover:text-primary transition-colors cursor-pointer"
                           title={label}
                           onClick={() => {
-                            copyAddress(label).then(() => {
+                            navigator.clipboard.writeText(label).then(() => {
                               toast.success(t("tip.copied"), {
                                 description: label,
                               });
