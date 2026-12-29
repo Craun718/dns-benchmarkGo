@@ -270,10 +270,12 @@ func (v *desktopView) analysisChart(l locale, rows *ui.Memo[[]chartRow], page *u
 				ui.Row().Style(s.Align(s.Center), s.Gap(8), s.Grow(1), s.MinHeight(20)).Children(func() {
 					ui.Button(r.address).Style(quiet, labelWidth, s.Height(20), s.Padding(0),
 						s.Justify(s.End), s.FontSize(11), oneLine).Tooltip(r.address).OnClick(copyServer)
-					ui.Box().Style(s.Grow(1), s.AlignSelf(s.Stretch)).
+					bar := ui.Box().Style(s.Grow(1), s.AlignSelf(s.Stretch)).
 						Draw(func(p *ui.Painter, rect ui.Rect) { scale.Get().drawBar(p, rect, r.value) }).
 						Tooltip(func() string { return l.metric(metric.Get()) + " · " + metricValue(metric.Get(), r.value) }).
 						OnClick(copyServer)
+					// Draw does not track signal reads in its paint callback.
+					ui.Watch(scale.Get, func(_, _ chartScale) { bar.Repaint() })
 				})
 			})
 			ui.Row().Style(s.Gap(8)).Children(func() {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"image/color"
 	"strings"
 	"testing"
 
@@ -65,5 +66,54 @@ func TestNativeViewOpensResultAndBenchmarksTab(t *testing.T) {
 	view.Frame()
 	if config, progress := bounds(start), bounds(progress); config.Y >= progress.Y {
 		t.Fatalf("expected the narrow configuration above progress, got %v and %v", config, progress)
+	}
+}
+
+func TestAnalysisRepaintsRetainedBarWhenScaleChanges(t *testing.T) {
+	const result = `{
+		"a.example":{"geocode":"US","queriesPerSecond":50,"latencyStats":{"meanMs":5}},
+		"b.example":{"geocode":"US","queriesPerSecond":10,"latencyStats":{"meanMs":10}}
+	}`
+
+	barWidth := func(fromQPS bool) int {
+		t.Helper()
+		app := &Desktop{result: result}
+		view := ui.NewTester(app.view, 1000, 680)
+		defer view.Close()
+
+		view.Frame()
+		if fromQPS {
+			if err := view.Click("QPS"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		latency := "Average Latency"
+		if _, found := view.Find(latency); !found {
+			latency = "平均延迟"
+		}
+		if err := view.Click(latency); err != nil {
+			t.Fatal(err)
+		}
+		view.Frame()
+
+		label, found := view.Find("b.example")
+		if !found {
+			t.Fatal("b.example is missing from the latency chart")
+		}
+		screen := view.Image()
+		width := 0
+		for x := int(label.X + label.W); x < screen.Bounds().Max.X; x++ {
+			pixel := screen.RGBAAt(x, int(label.Center().Y))
+			if pixel == (color.RGBA{R: 77, G: 133, B: 202, A: 255}) ||
+				pixel == (color.RGBA{R: 115, G: 168, B: 234, A: 255}) {
+				width++
+			}
+		}
+		return width
+	}
+
+	direct, switched := barWidth(false), barWidth(true)
+	if direct == 0 || switched != direct {
+		t.Fatalf("10 ms bar is %d px after switching from QPS, want %d px as in the direct latency view", switched, direct)
 	}
 }
