@@ -1,4 +1,4 @@
-package main
+package benchmark
 
 import (
 	"encoding/json"
@@ -57,8 +57,8 @@ func TestInvalidBenchmarkKeepsResult(t *testing.T) {
 			if !slices.Contains(tc.args, "-s") {
 				args = append(args, "-s", "127.0.0.1")
 			}
-			if err := run(args, strings.NewReader("n\n")); err == nil || !strings.Contains(err.Error(), tc.want) {
-				t.Fatalf("run(%v) = %v, want error containing %q", args, err, tc.want)
+			if err := RunCLI(args, strings.NewReader("n\n")); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("RunCLI(%v) = %v, want error containing %q", args, err, tc.want)
 			}
 			assertTestFile(t, resultPath, previous)
 			assertNoResultTempFiles(t, root)
@@ -70,7 +70,7 @@ func TestWriteResultReplacesOnlyAfterWrite(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "result.json")
 	writeTestFile(t, path, `{"old":{}}`)
-	if err := writeResult(path, `{"new":{}}`); err != nil {
+	if err := WriteResult(path, `{"new":{}}`); err != nil {
 		t.Fatal(err)
 	}
 	assertTestFile(t, path, `{"new":{}}`)
@@ -82,7 +82,7 @@ func TestWriteResultReplacesOnlyAfterWrite(t *testing.T) {
 	}
 	marker := filepath.Join(blocked, "keep")
 	writeTestFile(t, marker, "previous contents")
-	if err := writeResult(blocked, `{"new":{}}`); err == nil {
+	if err := WriteResult(blocked, `{"new":{}}`); err == nil {
 		t.Fatal("expected replacement to fail")
 	}
 	assertTestFile(t, marker, "previous contents")
@@ -169,10 +169,10 @@ func TestBenchmarkQueriesLoopback(t *testing.T) {
 			writeTestFile(t, results, `{"old":{}}`)
 			address := conn.LocalAddr().String()
 			args := []string{"-s", address, "-d", domains, "-o", results, "-t", "1", "-c", "1", "--no-aaaa"}
-			if err := run(args, strings.NewReader("n\n")); err != nil {
+			if err := RunCLI(args, strings.NewReader("n\n")); err != nil {
 				t.Fatal(err)
 			}
-			data, err := readResult(results)
+			data, err := ReadResult(results)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -226,7 +226,7 @@ func TestAnalysisResult(t *testing.T) {
 	if err != nil || cfg.InputResultJsonPath != path {
 		t.Fatalf("InitFlags = %+v, %v", cfg, err)
 	}
-	result, err := readResult(cfg.InputResultJsonPath)
+	result, err := ReadResult(cfg.InputResultJsonPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,17 +241,17 @@ func TestAnalysisResult(t *testing.T) {
 		{path, "-g", "127.0.0.1"},
 		{"not-a-json-file"},
 	} {
-		if err := run(args, strings.NewReader("")); err == nil {
-			t.Errorf("run(%v) accepted invalid analysis arguments", args)
+		if err := RunCLI(args, strings.NewReader("")); err == nil {
+			t.Errorf("RunCLI(%v) accepted invalid analysis arguments", args)
 		}
 	}
-	if err := run([]string{filepath.Join(dir, "missing.json")}, strings.NewReader("")); err == nil {
+	if err := RunCLI([]string{filepath.Join(dir, "missing.json")}, strings.NewReader("")); err == nil {
 		t.Error("run accepted a missing file")
 	}
 	for _, invalid := range []string{"{", "null", "[]", `{"old":null}`} {
 		writeTestFile(t, path, invalid)
-		if _, err := readResult(path); err == nil {
-			t.Errorf("readResult accepted %q", invalid)
+		if _, err := ReadResult(path); err == nil {
+			t.Errorf("ReadResult accepted %q", invalid)
 		}
 	}
 	host, _, err := net.SplitHostPort(analysisAddress)

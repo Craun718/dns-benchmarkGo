@@ -1,4 +1,4 @@
-package main
+package benchmark
 
 import (
 	"embed"
@@ -20,20 +20,20 @@ const analysisAddress = "127.0.0.1:8007"
 //go:embed web/dist
 var embeddedWeb embed.FS
 
-var frontend, _ = fs.Sub(embeddedWeb, "web/dist")
+var Frontend, _ = fs.Sub(embeddedWeb, "web/dist")
 
-func readResult(path string) (string, error) {
+func ReadResult(path string) (string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", fmt.Errorf("无法读取结果文件 %q: %w", path, err)
 	}
-	if err := validateResult(data, path); err != nil {
+	if err := ValidateResult(data, path); err != nil {
 		return "", err
 	}
 	return string(data), nil
 }
 
-func validateResult(data []byte, path string) error {
+func ValidateResult(data []byte, path string) error {
 	var results map[string]*utils.JsonResult
 	if err := json.Unmarshal(data, &results); err != nil {
 		return fmt.Errorf("结果文件 %q 的 JSON 无效: %w", path, err)
@@ -51,7 +51,7 @@ func validateResult(data []byte, path string) error {
 
 func analysisHandler(resultJSON string) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(frontend))
+	mux.Handle("GET /", http.FileServerFS(Frontend))
 	mux.HandleFunc("GET /api/data", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(resultJSON))

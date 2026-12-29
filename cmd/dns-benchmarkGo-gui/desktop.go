@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/NtskwK/dns-benchmarkGo"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 )
@@ -38,7 +39,7 @@ type Desktop struct {
 func runDesktop(result string, ready io.Writer) error {
 	app := &Desktop{result: result, ready: ready, progress: BenchmarkProgress{Status: "idle"}}
 	defer app.stop()
-	mygo.SetFrontend(frontend)
+	mygo.SetFrontend(benchmark.Frontend)
 	mygo.Bind(app)
 	mygo.App.SetName("DNS Benchmark")
 	mygo.App.WhenReady(func() {
@@ -54,15 +55,15 @@ func (d *Desktop) Ready() error {
 	if d.ready == nil {
 		return nil
 	}
-	_, err := fmt.Fprintln(d.ready, desktopReady)
+	_, err := fmt.Fprintln(d.ready, benchmark.DesktopReady)
 	d.ready = nil
 	return err
 }
 
-func (d *Desktop) Defaults() Config { return defaultConfig() }
+func (d *Desktop) Defaults() benchmark.Config { return benchmark.DefaultConfig() }
 
-func (d *Desktop) Start(cfg Config) error {
-	if err := cfg.validateBenchmark(); err != nil {
+func (d *Desktop) Start(cfg benchmark.Config) error {
+	if err := cfg.ValidateBenchmark(); err != nil {
 		return err
 	}
 	d.mu.Lock()
@@ -81,9 +82,9 @@ func (d *Desktop) Start(cfg Config) error {
 	return nil
 }
 
-func (d *Desktop) run(ctx context.Context, cancel context.CancelFunc, cfg Config) {
+func (d *Desktop) run(ctx context.Context, cancel context.CancelFunc, cfg benchmark.Config) {
 	defer cancel()
-	result, err := benchmark(ctx, cfg, nil, func(index int, server, status string, total int) {
+	result, err := benchmark.Benchmark(ctx, cfg, nil, func(index int, server, status string, total int) {
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		if d.progress.Servers == nil {
@@ -157,7 +158,7 @@ func (d *Desktop) ChooseList() (string, error) {
 }
 
 func (d *Desktop) BuiltinServers() ([]string, error) {
-	return loadServers(Config{ServersDataPath: "@sampleServers@"}, nil)
+	return benchmark.LoadServers(benchmark.Config{ServersDataPath: "@sampleServers@"}, nil)
 }
 
 var jsonFilter = []mygo.FileFilter{{Name: "JSON", Extensions: []string{"json"}}}
@@ -167,7 +168,7 @@ func (d *Desktop) Import() (string, error) {
 	if err != nil || path == "" {
 		return "", err
 	}
-	result, err := readResult(path)
+	result, err := benchmark.ReadResult(path)
 	if err != nil {
 		return "", err
 	}
@@ -194,7 +195,7 @@ func (d *Desktop) Save() error {
 	if !strings.EqualFold(filepath.Ext(path), ".json") {
 		path += ".json"
 	}
-	return writeResult(path, result)
+	return benchmark.WriteResult(path, result)
 }
 
 func (d *Desktop) Copy(text string) error {

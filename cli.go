@@ -1,4 +1,4 @@
-package main
+package benchmark
 
 import (
 	"bufio"
@@ -13,22 +13,9 @@ import (
 
 	"github.com/NtskwK/dns-benchmarkGo/utils"
 	log "github.com/sirupsen/logrus"
-	flag "github.com/spf13/pflag"
 )
 
-func main() {
-	InitLog(false, "info")
-	if err := launch(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
-		if log.IsLevelEnabled(log.ErrorLevel) {
-			log.WithError(err).Error("程序退出")
-		} else {
-			fmt.Fprintln(os.Stderr, err)
-		}
-		os.Exit(1)
-	}
-}
-
-func run(args []string, input io.Reader) error {
+func RunCLI(args []string, input io.Reader) error {
 	cfg, err := InitFlags(args)
 	InitLog(cfg.LogJSON, cfg.LogLevel)
 	if err != nil {
@@ -49,7 +36,7 @@ func run(args []string, input io.Reader) error {
 		log.WithFields(log.Fields{"IP": ip, "Code": country}).Info("查询结果")
 		return nil
 	case cfg.InputResultJsonPath != "":
-		result, err := readResult(cfg.InputResultJsonPath)
+		result, err := ReadResult(cfg.InputResultJsonPath)
 		if err != nil {
 			return err
 		}
@@ -72,7 +59,7 @@ func run(args []string, input io.Reader) error {
 
 func runBenchmark(cfg Config, input io.Reader) (string, error) {
 	started := time.Now()
-	resultJSON, err := benchmark(context.Background(), cfg, input, nil)
+	resultJSON, err := Benchmark(context.Background(), cfg, input, nil)
 	if err != nil {
 		return "", err
 	}
@@ -82,14 +69,14 @@ func runBenchmark(cfg Config, input io.Reader) (string, error) {
 	} else if filepath.Ext(path) != ".json" {
 		path += ".json"
 	}
-	if err := writeResult(path, resultJSON); err != nil {
+	if err := WriteResult(path, resultJSON); err != nil {
 		return "", fmt.Errorf("无法写入结果文件 %q: %w", path, err)
 	}
 	log.WithField("输出文件", path).Info("测试结果已输出到文件")
 	return resultJSON, nil
 }
 
-func loadServers(cfg Config, input io.Reader) ([]string, error) {
+func LoadServers(cfg Config, input io.Reader) ([]string, error) {
 	path := cfg.ServersDataPath
 	if path == "" && len(cfg.Servers) > 0 {
 		return cfg.Servers, nil
@@ -153,7 +140,7 @@ func loadDomains(path string) ([]string, error) {
 	return domains, nil
 }
 
-func writeResult(path, result string) error {
+func WriteResult(path, result string) error {
 	info, err := os.Stat(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err

@@ -1,4 +1,4 @@
-package main
+package benchmark
 
 import (
 	"context"
@@ -14,14 +14,14 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-func benchmark(ctx context.Context, cfg Config, input io.Reader, progress func(index int, server, status string, total int)) (string, error) {
-	if err := cfg.validateBenchmark(); err != nil {
+func Benchmark(ctx context.Context, cfg Config, input io.Reader, progress func(index int, server, status string, total int)) (string, error) {
+	if err := cfg.ValidateBenchmark(); err != nil {
 		return "", err
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	servers, err := loadServers(cfg, input)
+	servers, err := LoadServers(cfg, input)
 	if err != nil {
 		return "", err
 	}

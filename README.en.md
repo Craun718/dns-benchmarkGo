@@ -22,21 +22,23 @@ The same executable runs benchmarks from the terminal and opens a desktop interf
 
 ![dnspy](https://github.com/user-attachments/assets/a499d2fc-ffcd-4b71-a0dd-d6e5839792dd)
 
-Download the amd64 or arm64 asset for your system. The releases include standalone executables, a macOS app ZIP, and a Linux Debian package. [Releases](https://github.com/NtskwK/dns-benchmarkGo/releases)
+Download the CLI or GUI asset for your system and architecture. CLI filenames start with `dns-benchmarkGo-cli-`, and GUI filenames start with `dns-benchmarkGo-gui-`. [Releases](https://github.com/NtskwK/dns-benchmarkGo/releases)
 
-| System | Desktop launch and requirements |
+| System | GUI launch and requirements |
 | --- | --- |
-| Windows | Double-click the `.exe` in Explorer. Windows 10 and 11 require WebView2. Windows 11 24H2+ launches without a console from Explorer. Earlier versions may show a console. |
-| macOS | Unzip and open **DNS Benchmark.app** on macOS 13 or later. The binary inside the bundle also accepts terminal commands. |
-| Linux | Install the `.deb` with `sudo apt install ./<package>.deb` and open **DNS Benchmark** from the applications menu. The desktop requires GTK 4.14+ and WebKitGTK 6.0. The standalone CLI works on headless Linux. |
+| Windows | Double-click the GUI `.exe`. It requires WebView2. Run the CLI `.exe` from a terminal. |
+| macOS | Run `./dns-benchmarkGo-gui-macos-arm64` (Apple silicon) or `./dns-benchmarkGo-gui-macos-amd64` (Intel) from a terminal on macOS 13 or later. |
+| Linux | Install the GUI package with `sudo apt install ./<gui-package>.deb`, then open **DNS Benchmark** from the applications menu. The GUI requires GTK 4.14+ and WebKitGTK 6.0. The CLI can run independently on headless Linux. |
 
-Run `dns-benchmarkGo --gui` for desktop configuration or `dns-benchmarkGo --gui "results.json"` to open a result directly. The desktop can import and save JSON through native dialogs. Run `dns-benchmarkGo --cli` to explicitly select terminal mode, including from scripts without a console.
+After running `make build` on macOS, run the appropriate `release/dns-benchmarkGo-gui-macos-*` executable from a terminal to open the GUI. Run the corresponding `release/dns-benchmarkGo-cli-macos-*` executable to use the CLI. The examples below use `dns-benchmarkGo` as the CLI command name.
+
+Import and save JSON from the GUI, or pass a result path as the only argument to the GUI executable, for example `dns-benchmarkGo-gui "results.json"`.
 
 By default, the program tests up to 20 servers at a time with 10 concurrent queries per server. Use `-w` to adjust the number of servers and `-c` to adjust per-server concurrency.
 
 After testing is complete, results will be output to a JSON file in the current directory with a name like `dnspy_result_2024-11-07-17-32-13.json`.
 
-Enter `Y` or press Enter after a benchmark to open its result in the desktop dashboard. Run `dns-benchmarkGo results.json` to analyze an existing result. If the desktop fails to start or takes more than 30 seconds to become ready, the CLI serves the dashboard at `http://127.0.0.1:8007` and tries to open your browser. Enter `n` to exit after saving the CLI result.
+Enter `Y` or press Enter after a benchmark to open its dashboard. Run `dns-benchmarkGo results.json` to analyze an existing result. The CLI looks for the GUI beside itself or on PATH. If the GUI is missing, fails to start, or takes more than 30 seconds to become ready, the CLI serves the dashboard at `http://127.0.0.1:8007` and tries to open your browser. Enter `n` to exit after saving the CLI result.
 
 ### Benchmark result changes
 
@@ -66,10 +68,10 @@ cd web
 corepack pnpm install --frozen-lockfile
 corepack pnpm build
 cd ..
-go run . --gui
+go run ./cmd/dns-benchmarkGo-gui
 ```
 
-If that pnpm version is already on your PATH, you can also run `make run` from the repository root.
+If that pnpm version is already on your PATH, you can also run `make run` for the CLI or `make run-gui` for the GUI from the repository root.
 
 ## Available Parameters
 
