@@ -27,7 +27,7 @@
 | 系统 | GUI 启动方式和要求 |
 | --- | --- |
 | Windows | 双击 GUI 版 `.exe`，需要 WebView2。CLI 版 `.exe` 从终端运行。 |
-| macOS | 在终端运行 `./dns-benchmarkGo-gui-macos-arm64`（Apple 芯片）或 `./dns-benchmarkGo-gui-macos-amd64`（Intel），需要 macOS 13 或更新版本。 |
+| macOS | 下载对应架构的 GUI 可执行文件。首次运行前用 `chmod +x` 添加执行权限，然后在终端运行，例如 `./dns-benchmarkGo-gui-macos-arm64`。需要 macOS 13 或更新版本。 |
 | Linux | 用 `sudo apt install ./<GUI包>.deb` 安装后，从应用菜单打开 **DNS Benchmark**。GUI 需要 GTK 4.14+ 和 WebKitGTK 6.0。CLI 可以在无桌面的 Linux 上独立运行。 |
 
 在 macOS 上运行 `make build` 后，在终端运行 `release/dns-benchmarkGo-gui-macos-*` 中对应架构的文件即可打开 GUI，运行对应的 `release/dns-benchmarkGo-cli-macos-*` 即可使用 CLI。下文用 `dns-benchmarkGo` 指代 CLI 命令。

@@ -2,17 +2,23 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 
 	"github.com/NtskwK/dns-benchmarkGo"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
+	log "github.com/sirupsen/logrus"
 )
+
+//go:embed icon.png
+var appIcon []byte
 
 type ServerProgress struct {
 	Server string `json:"server"`
@@ -44,6 +50,15 @@ func runDesktop(result string, ready io.Writer) error {
 	mygo.App.SetName("DNS Benchmark")
 	mygo.App.WhenReady(func() {
 		app.window = mygo.NewWindow(mygo.WindowOptions{Title: "DNS Benchmark", URL: "/", Width: 1000, Height: 680})
+		var err error
+		if runtime.GOOS == "darwin" {
+			err = mygo.App.Dock.SetIcon(appIcon)
+		} else {
+			err = app.window.SetIcon(appIcon)
+		}
+		if err != nil {
+			log.WithError(err).Warn("无法设置应用图标")
+		}
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { app.beginShutdown() })
 	return mygo.App.Run()

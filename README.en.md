@@ -27,7 +27,7 @@ Download the CLI or GUI asset for your system and architecture. CLI filenames st
 | System | GUI launch and requirements |
 | --- | --- |
 | Windows | Double-click the GUI `.exe`. It requires WebView2. Run the CLI `.exe` from a terminal. |
-| macOS | Run `./dns-benchmarkGo-gui-macos-arm64` (Apple silicon) or `./dns-benchmarkGo-gui-macos-amd64` (Intel) from a terminal on macOS 13 or later. |
+| macOS | Download the GUI executable for your architecture. Use `chmod +x` before the first run, then launch it from a terminal, for example `./dns-benchmarkGo-gui-macos-arm64`. Requires macOS 13 or later. |
 | Linux | Install the GUI package with `sudo apt install ./<gui-package>.deb`, then open **DNS Benchmark** from the applications menu. The GUI requires GTK 4.14+ and WebKitGTK 6.0. The CLI can run independently on headless Linux. |
 
 After running `make build` on macOS, run the appropriate `release/dns-benchmarkGo-gui-macos-*` executable from a terminal to open the GUI. Run the corresponding `release/dns-benchmarkGo-cli-macos-*` executable to use the CLI. The examples below use `dns-benchmarkGo` as the CLI command name.

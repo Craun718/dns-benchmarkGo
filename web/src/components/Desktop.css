@@ -51,8 +51,15 @@
 }
 
 .desktop-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.desktop-title img {
+  flex: none;
 }
 
 .desktop-toolbar nav,
@@ -303,24 +310,13 @@
   transition: width 240ms ease-out;
 }
 
-.desktop-progress-bar:not([aria-valuenow]) .desktop-progress-fill {
-  width: 28%;
-  animation: desktop-progress-sweep 1.4s ease-in-out infinite;
-}
-
-@keyframes desktop-progress-sweep {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(360%); }
+.desktop-progress-bar[aria-valuenow="0"] .desktop-progress-fill {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .desktop-progress-fill {
     transition: none;
-  }
-
-  .desktop-progress-bar:not([aria-valuenow]) .desktop-progress-fill {
-    margin-inline: auto;
-    animation: none;
   }
 }
 

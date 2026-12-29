@@ -143,8 +143,10 @@ export default function Desktop() {
     }
   }
 
-  const items = progress?.servers?.filter(entry => entry.server) || [];
+  const displayedProgress = starting ? null : progress;
+  const items = displayedProgress?.servers?.filter(entry => entry.server) || [];
   const finished = items.filter(entry => entry.status === "completed" || entry.status === "failed").length;
+  const progressPercent = items.length ? 100 * finished / items.length : 0;
   const busy = starting || running || dialog || loadingServers;
   const useBuiltinDomains = cfg?.DomainsDataPath === "@sampleDomains@";
   const setOption = (key, value) => setCfg(previous => ({ ...previous, [key]: value }));
@@ -152,7 +154,10 @@ export default function Desktop() {
   return (
     <div className="desktop-shell">
       <header className="desktop-toolbar">
-        <span className="desktop-title">DNS Benchmark</span>
+        <span className="desktop-title">
+          <img src="/dns-benchmarkgo.svg" width={32} height={32} alt="" />
+          DNS Benchmark
+        </span>
         <nav aria-label="DNS Benchmark">
           <button type="button" aria-current={tab === "benchmark" ? "page" : undefined} onClick={() => setTab("benchmark")}>
             {t("desktop.benchmark")}
@@ -244,9 +249,9 @@ export default function Desktop() {
           <section className="desktop-progress" aria-label={t("desktop.progress")}>
             <header>
               <h1>{t("desktop.progress")}</h1>
-              {(progress || starting || running) && (
+              {(displayedProgress || starting || running) && (
                 <span role="status">
-                  {t(`desktop.status.${progress?.status ?? "running"}`)}
+                  {t(`desktop.status.${displayedProgress?.status ?? "running"}`)}
                   {items.length > 0 && <span className="desktop-count">{finished} / {items.length}</span>}
                 </span>
               )}
@@ -257,15 +262,15 @@ export default function Desktop() {
                 role="progressbar"
                 aria-label={t("desktop.progress")}
                 aria-valuemax={items.length || undefined}
-                aria-valuenow={items.length > 0 ? finished : undefined}
+                aria-valuenow={finished}
               >
                 <div
                   className="desktop-progress-fill"
-                  style={items.length > 0 ? { width: `${100 * finished / items.length}%` } : undefined}
+                  style={{ width: `${progressPercent}%` }}
                 />
               </div>
             )}
-            {progress?.error && <p role="alert" className="desktop-error">{progress.error}</p>}
+            {displayedProgress?.error && <p role="alert" className="desktop-error">{displayedProgress.error}</p>}
             <div className="desktop-progress-list">
               <table>
                 <thead>
@@ -277,7 +282,7 @@ export default function Desktop() {
                       <td>{entry.server}</td>
                       <td>{t(`desktop.status.${entry.status}`)}</td>
                     </tr>
-                  )) : !progress && <tr><td colSpan={2} className="desktop-empty">
+                  )) : !displayedProgress && <tr><td colSpan={2} className="desktop-empty">
                     {starting || running ? t("desktop.status.running") : t("desktop.empty")}
                   </td></tr>}
                 </tbody>

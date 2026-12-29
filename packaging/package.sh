@@ -18,10 +18,12 @@ case "$arch" in
 esac
 version=${tag#v}
 version=${version/-/\~}
-mkdir -p "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/share/applications"
+icons="$stage/usr/share/icons/hicolor/scalable/apps"
+mkdir -p "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/share/applications" "$icons"
 chmod 755 "$stage"
 install -m 755 "$binary" "$stage/usr/bin/dns-benchmarkGo-gui"
 install -m 644 "$assets/dns-benchmarkGo.desktop" "$stage/usr/share/applications/dns-benchmarkGo.desktop"
+install -m 644 "$assets/../web/public/dns-benchmarkgo.svg" "$icons/dns-benchmarkgo.svg"
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: dns-benchmarkgo-gui
 Version: $version

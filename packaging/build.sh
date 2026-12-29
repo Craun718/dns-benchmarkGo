@@ -20,4 +20,10 @@ esac
 
 export CGO_ENABLED=0 GOOS="$goos" GOARCH="$arch"
 go build -ldflags "-s -w" -tags release -o "$output/dns-benchmarkGo-cli-$platform-$arch$suffix" ./cmd/dns-benchmarkGo
-go build -ldflags "$gui_flags" -tags release -o "$output/dns-benchmarkGo-gui-$platform-$arch$suffix" ./cmd/dns-benchmarkGo-gui
+gui="$output/dns-benchmarkGo-gui-$platform-$arch$suffix"
+go build -ldflags "$gui_flags" -tags release -o "$gui" ./cmd/dns-benchmarkGo-gui
+
+if [[ "$platform" == macos && $(uname -s) == Darwin ]]; then
+  swift -module-cache-path "${TMPDIR:-/tmp}/dns-benchmarkgo-swift-cache" \
+    packaging/macos-file-icon.swift cmd/dns-benchmarkGo-gui/icon.png "$gui"
+fi
