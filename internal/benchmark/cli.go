@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NtskwK/dns-benchmarkGo/utils"
+	"github.com/NtskwK/dns-benchmarkGo/res"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -103,12 +103,12 @@ func LoadServers(cfg Config, input io.Reader) ([]string, error) {
 	var err error
 	if path == "@sampleServers@" {
 		var data []byte
-		data, err = GetSampleServersData()
+		data, err = res.GetSampleServersData()
 		if err == nil {
-			servers, err = utils.FormatListData(&data)
+			servers, err = FormatListData(&data)
 		}
 	} else {
-		servers, err = utils.FormatListFile(path)
+		servers, err = FormatListFile(path)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("无法读取服务器列表 %q: %w", path, err)
@@ -123,14 +123,14 @@ func loadDomains(path string) ([]string, error) {
 	var data []byte
 	var err error
 	if path == "@sampleDomains@" {
-		data, err = GetDomainsData()
+		data, err = res.GetDomainsData()
 	} else {
 		data, err = os.ReadFile(path)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("无法读取域名列表 %q: %w", path, err)
 	}
-	domains, err := utils.FormatListData(&data)
+	domains, err := FormatListData(&data)
 	if err != nil {
 		return nil, fmt.Errorf("无法解析域名列表 %q: %w", path, err)
 	}

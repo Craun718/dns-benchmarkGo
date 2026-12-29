@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NtskwK/dns-benchmarkGo"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 	"github.com/egoist/mygo/ui"
 )
 

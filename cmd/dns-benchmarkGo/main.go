@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/NtskwK/dns-benchmarkGo"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 	"github.com/NtskwK/dns-benchmarkGo/web"
 	log "github.com/sirupsen/logrus"
 	flag "github.com/spf13/pflag"

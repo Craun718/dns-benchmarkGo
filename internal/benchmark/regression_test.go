@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/HdrHistogram/hdrhistogram-go"
-	"github.com/NtskwK/dns-benchmarkGo/utils"
 	"github.com/miekg/dns"
 	"github.com/tantalor93/dnspyre/v3/pkg/dnsbench"
 )
@@ -176,7 +175,7 @@ func TestBenchmarkQueriesLoopback(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var got utils.BenchmarkResult
+			var got BenchmarkResult
 			if err := json.Unmarshal([]byte(data), &got); err != nil {
 				t.Fatal(err)
 			}
@@ -203,12 +202,12 @@ func TestFractionalLatencyIsExportedAndScored(t *testing.T) {
 		Hist:     hist,
 	}
 	result := convertDnspyreResult([]*dnsbench.ResultStats{stats}, time.Second)
-	result.Score = utils.ScoreBenchmarkResult(result)
+	result.Score = ScoreBenchmarkResult(result)
 	data, err := json.Marshal(result)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var exported utils.JsonResult
+	var exported JsonResult
 	if err := json.Unmarshal(data, &exported); err != nil {
 		t.Fatal(err)
 	}

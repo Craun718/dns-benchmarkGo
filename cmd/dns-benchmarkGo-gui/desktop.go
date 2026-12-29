@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/NtskwK/dns-benchmarkGo"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"

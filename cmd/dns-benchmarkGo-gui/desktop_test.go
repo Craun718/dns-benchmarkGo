@@ -7,12 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NtskwK/dns-benchmarkGo"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 	"github.com/miekg/dns"
 )
 
 func TestDesktopCancellationAndRetry(t *testing.T) {
-	t.Chdir("../..")
 	conn, err := net.ListenPacket("udp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
