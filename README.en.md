@@ -158,7 +158,7 @@ make update-dnspyre
 make build
 ```
 
-The Windows manifest objects are linked by `go build`. Regenerate them after editing the manifest with `go generate -run go-winres .`. For release validation, publish a prerelease tag, verify the native launch, fallback, benchmark and file-dialog scenarios on the supported platforms, then dispatch the release workflow on the stable tag with desktop acceptance confirmed.
+The Windows manifest objects are linked by `go build`. Regenerate them after editing the manifest with `go generate -run go-winres ./cmd/dns-benchmarkGo-gui`. For release validation, publish a prerelease tag, verify the native launch, fallback, benchmark and file-dialog scenarios on the supported platforms, then dispatch the release workflow on the stable tag with desktop acceptance confirmed.
 
 ## Thanks
 
