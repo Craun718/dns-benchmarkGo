@@ -126,7 +126,7 @@ operable program or batch file.
 
 ### Build Process
 
-#### 1. Clone this repository and initialize submodules
+#### 1. Get the source code and initialize submodules
 
 ```bash
 # Clone this repository (including submodules)
