@@ -32,7 +32,7 @@
 
 在 macOS 上运行 `make build` 后，在终端运行 `release/dns-benchmarkGo-gui-macos-*` 中对应架构的文件即可打开 GUI，运行对应的 `release/dns-benchmarkGo-cli-macos-*` 即可使用 CLI。下文用 `dns-benchmarkGo` 指代 CLI 命令。
 
-可以在 GUI 中导入和保存 JSON，也可以将结果路径作为 GUI 可执行文件的唯一参数，例如 `dns-benchmarkGo-gui "结果.json"`。
+可以在 GUI 中导入和保存 JSON，也可以将结果路径作为 GUI 可执行文件的唯一参数。例如 Windows amd64 使用 `.\dns-benchmarkGo-gui-windows-amd64.exe "results.json"`，Apple 芯片 Mac 使用 `./dns-benchmarkGo-gui-macos-arm64 "results.json"`。
 
 默认同时测试最多 20 台服务器，每台服务器并发发送 10 个查询。用 `-w` 调整同时测试的服务器数，用 `-c` 调整每台服务器的并发数。
 

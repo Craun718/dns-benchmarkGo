@@ -32,7 +32,7 @@ Download the CLI or GUI asset for your system and architecture. CLI filenames st
 
 After running `make build` on macOS, run the appropriate `release/dns-benchmarkGo-gui-macos-*` executable from a terminal to open the GUI. Run the corresponding `release/dns-benchmarkGo-cli-macos-*` executable to use the CLI. The examples below use `dns-benchmarkGo` as the CLI command name.
 
-Import and save JSON from the GUI, or pass a result path as the only argument to the GUI executable, for example `dns-benchmarkGo-gui "results.json"`.
+Import and save JSON from the GUI, or pass a result path as the only argument to the GUI executable. For example, on Windows amd64 run `.\dns-benchmarkGo-gui-windows-amd64.exe "results.json"`, and on Apple silicon Mac run `./dns-benchmarkGo-gui-macos-arm64 "results.json"`.
 
 By default, the program tests up to 20 servers at a time with 10 concurrent queries per server. Use `-w` to adjust the number of servers and `-c` to adjust per-server concurrency.
 
