@@ -124,26 +124,32 @@ jobs:
         run: go test -short ./...
 
       - name: Build
+        id: build
         env:
           CGO_ENABLED: "0"
           GOTOOLCHAIN: go1.27.3
           RELEASE_TAG: ${{ needs.meta.outputs.tag }}
         shell: bash
         run: |
-          if [ "${{ matrix.name }}" == "windows" ]; then
-            go build -ldflags "-s -w" -tags release -o release/dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}.exe .
-          else
-            binary=release/dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}
-            go build -ldflags "-s -w" -tags release -o "$binary" .
-            bash packaging/package.sh "${{ matrix.name }}" "${{ matrix.arch }}" "$RELEASE_TAG" "$binary"
-          fi
+          platform="${{ matrix.name }}"
+          arch="${{ matrix.arch }}"
+          bash packaging/build.sh "$platform" "$arch" release
+          gui="release/dns-benchmarkGo-gui-$platform-$arch"
+          case "$platform" in
+            linux)
+              bash packaging/package.sh "$platform" "$arch" "$RELEASE_TAG" "$gui"
+              gui="$gui.deb"
+              ;;
+            windows) gui="$gui.exe" ;;
+          esac
+          printf 'gui=%s\n' "$gui" >> "$GITHUB_OUTPUT"
 
       - name: Smoke test headless Linux
         if: matrix.name == 'linux'
         shell: bash
         run: |
-          binary="dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}"
-          docker run --rm -i -v "$PWD/release:/app:ro" ubuntu:24.04 bash -es -- "$binary" <<'SMOKE'
+          binary="dns-benchmarkGo-cli-${{ matrix.name }}-${{ matrix.arch }}"
+          docker run --rm -i -v "$PWD/release/$binary:/app/$binary:ro" ubuntu:24.04 bash -es -- "$binary" <<'SMOKE'
             binary="/app/$1"
             "$binary" --help
             fixture="/tmp/历史 results.json"
@@ -167,22 +173,20 @@ jobs:
         if: matrix.name == 'windows'
         shell: pwsh
         run: |
-          "" | & "./release/dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}.exe" --cli --help > help.txt
+          "" | & "./release/dns-benchmarkGo-cli-${{ matrix.name }}-${{ matrix.arch }}.exe" --help > help.txt
           if ($LASTEXITCODE -ne 0 -or -not (Select-String -Path help.txt -Pattern 'dns-benchmarkGo')) { exit 1 }
 
       - uses: actions/upload-artifact@v4
-        if: matrix.name == 'windows'
         with:
-          name: dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}.exe
+          name: dns-benchmarkGo-cli-${{ matrix.name }}-${{ matrix.arch }}
           if-no-files-found: error
-          path: "release"
+          path: release/dns-benchmarkGo-cli-*
 
       - uses: actions/upload-artifact@v4
-        if: matrix.name != 'windows'
         with:
-          name: dnsBenchmark-${{ matrix.name }}-${{ matrix.arch }}
+          name: dns-benchmarkGo-gui-${{ matrix.name }}-${{ matrix.arch }}
           if-no-files-found: error
-          path: "release"
+          path: ${{ steps.build.outputs.gui }}
 
   changelog:
     name: Generate changelog

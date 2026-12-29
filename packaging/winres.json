@@ -1,4 +1,9 @@
 {
+  "RT_GROUP_ICON": {
+    "APP": {
+      "0000": "../cmd/dns-benchmarkGo-gui/icon.png"
+    }
+  },
   "RT_MANIFEST": {
     "#1": {
       "0000": "windows.manifest"

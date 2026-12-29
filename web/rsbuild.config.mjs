@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [pluginReact()],
   html: {
     title: "DNS-BenchGo",
+    favicon: "./public/dns-benchmarkgo.svg",
   },
   output: {
     filenameHash: false,

@@ -1,6 +1,4 @@
-package main
-
-//go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in packaging/winres.json --arch amd64,arm64 --out desktop
+package benchmark
 
 import (
 	"bufio"
@@ -17,41 +15,9 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-const desktopReady = "dns-benchmarkGo: desktop ready"
+const DesktopReady = "dns-benchmarkGo: desktop ready"
 
-func launch(args []string) error {
-	switch {
-	case len(args) > 0 && args[0] == "--desktop-stdin":
-		if len(args) != 1 {
-			return errors.New("unexpected desktop child arguments")
-		}
-		data, err := io.ReadAll(os.Stdin)
-		if err != nil {
-			return err
-		}
-		if err := validateResult(data, "stdin"); err != nil {
-			return err
-		}
-		return runDesktop(string(data), os.Stdout)
-	case len(args) > 0 && args[0] == "--gui":
-		if len(args) > 2 || (len(args) == 2 && !strings.EqualFold(filepath.Ext(args[1]), ".json")) {
-			return errors.New("usage: dns-benchmarkGo --gui [result.json]")
-		}
-		var result string
-		if len(args) == 2 {
-			var err error
-			result, err = readResult(args[1])
-			if err != nil {
-				return err
-			}
-		}
-		return runDesktop(result, nil)
-	case len(args) == 0 && ((runtime.GOOS == "darwin" && os.Getenv("DNS_BENCHMARK_GUI") == "1") || launchedByExplorer()):
-		return runDesktop("", nil)
-	default:
-		return run(args, os.Stdin)
-	}
-}
+const DesktopInputFlag = "--desktop-stdin"
 
 func viewAnalysis(result string) error {
 	if err := launchAnalysisDesktop(result); err != nil {
@@ -62,15 +28,40 @@ func viewAnalysis(result string) error {
 }
 
 func launchAnalysisDesktop(result string) error {
-	executable, err := os.Executable()
+	executable, err := findDesktop()
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(executable, "--desktop-stdin")
+	cmd := exec.Command(executable, DesktopInputFlag)
 	cmd.Stdin = strings.NewReader(result)
 	cmd.Stderr = os.Stderr
 	configureDesktopChild(cmd)
 	return waitForDesktop(cmd, 30*time.Second)
+}
+
+func findDesktop() (string, error) {
+	executable, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Dir(executable)
+	name := "dns-benchmarkGo-gui"
+	platformName := runtime.GOOS
+	if platformName == "darwin" {
+		platformName = "macos"
+	}
+	platformBinary := name + "-" + platformName + "-" + runtime.GOARCH
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+		platformBinary += ".exe"
+	}
+	candidates := []string{filepath.Join(dir, name), filepath.Join(dir, platformBinary)}
+	for _, candidate := range append(candidates, name, platformBinary) {
+		if path, err := exec.LookPath(candidate); err == nil {
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("未找到图形界面程序 %s", name)
 }
 
 func waitForDesktop(cmd *exec.Cmd, timeout time.Duration) error {
@@ -87,7 +78,7 @@ func waitForDesktop(cmd *exec.Cmd, timeout time.Duration) error {
 	go func() {
 		scanner := bufio.NewScanner(output)
 		for scanner.Scan() {
-			if scanner.Text() == desktopReady {
+			if scanner.Text() == DesktopReady {
 				close(ready)
 				// Drain output for the rest of the desktop session.
 				break

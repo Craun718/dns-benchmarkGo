@@ -6,7 +6,7 @@
 
 使用 Golang 编写支持 Windows、macOS、Linux。
 
-同一个可执行文件支持终端压测和桌面界面。桌面界面支持配置、查看进度、取消压测和分析结果。
+CLI 和 GUI 是两个独立程序。CLI 负责终端压测，也可以调用配套 GUI 显示分析结果。桌面界面支持配置、查看进度、取消压测和分析结果。
 
 **必须关闭所有代理软件的 Tun 模式、虚拟网卡模式，否则会影响测试结果。**
 
@@ -22,21 +22,23 @@
 
 ![dnspy](https://github.com/user-attachments/assets/a499d2fc-ffcd-4b71-a0dd-d6e5839792dd)
 
-按系统架构下载 amd64 或 arm64 产物。发布页面提供裸二进制、macOS 应用 ZIP 和 Linux Debian 包。[发布页面](https://github.com/NtskwK/dns-benchmarkGo/releases)
+按系统架构下载独立的 CLI 或 GUI 产物。CLI 文件名以 `dns-benchmarkGo-cli-` 开头，GUI 文件名以 `dns-benchmarkGo-gui-` 开头。[发布页面](https://github.com/NtskwK/dns-benchmarkGo/releases)
 
-| 系统 | 桌面启动方式和要求 |
+| 系统 | GUI 启动方式和要求 |
 | --- | --- |
-| Windows | 在资源管理器双击 `.exe`。Windows 10 和 11 需要 WebView2。Windows 11 24H2 及以上从资源管理器启动时不显示控制台，较旧版本可能显示控制台。 |
-| macOS | 解压后打开 **DNS Benchmark.app**，需要 macOS 13 或更新版本。应用包内的二进制也可在终端运行。 |
-| Linux | 用 `sudo apt install ./<package>.deb` 安装后，从应用菜单打开 **DNS Benchmark**。桌面需要 GTK 4.14+ 和 WebKitGTK 6.0。裸二进制的 CLI 可在无桌面的 Linux 运行。 |
+| Windows | 双击 GUI 版 `.exe`，需要 WebView2。CLI 版 `.exe` 从终端运行。 |
+| macOS | 下载对应架构的 GUI 可执行文件。首次运行前用 `chmod +x` 添加执行权限，然后在终端运行，例如 `./dns-benchmarkGo-gui-macos-arm64`。需要 macOS 13 或更新版本。 |
+| Linux | 用 `sudo apt install ./<GUI包>.deb` 安装后，从应用菜单打开 **DNS Benchmark**。GUI 需要 GTK 4.14+ 和 WebKitGTK 6.0。CLI 可以在无桌面的 Linux 上独立运行。 |
 
-运行 `dns-benchmarkGo --gui` 打开配置页，或运行 `dns-benchmarkGo --gui "结果.json"` 直接进入分析页。桌面可通过系统对话框导入和保存 JSON。在无控制台的脚本中可用 `dns-benchmarkGo --cli` 显式进入命令行模式。
+在 macOS 上运行 `make build` 后，在终端运行 `release/dns-benchmarkGo-gui-macos-*` 中对应架构的文件即可打开 GUI，运行对应的 `release/dns-benchmarkGo-cli-macos-*` 即可使用 CLI。下文用 `dns-benchmarkGo` 指代 CLI 命令。
+
+可以在 GUI 中导入和保存 JSON，也可以将结果路径作为 GUI 可执行文件的唯一参数。例如 Windows amd64 使用 `.\dns-benchmarkGo-gui-windows-amd64.exe "results.json"`，Apple 芯片 Mac 使用 `./dns-benchmarkGo-gui-macos-arm64 "results.json"`。
 
 默认同时测试最多 20 台服务器，每台服务器并发发送 10 个查询。用 `-w` 调整同时测试的服务器数，用 `-c` 调整每台服务器的并发数。
 
 测试完成后会输出到当前目录下形如 `dnspy_result_2024-11-07-17-32-13.json` 的 JSON 文件中。
 
-压测结束后输入 `Y` 或直接回车，会在桌面打开分析面板并载入本次结果。也可以运行 `dns-benchmarkGo 结果.json` 分析已有结果。如果桌面启动失败或 30 秒内未就绪，CLI 会在 `http://127.0.0.1:8007` 提供分析页面并尝试打开浏览器。输入 `n` 会在保存 CLI 结果后直接退出。
+压测结束后输入 `Y` 或直接回车，会打开本次测试的分析面板。也可以运行 `dns-benchmarkGo 结果.json` 分析已有结果。CLI 会查找同目录或 PATH 中的 GUI。如果找不到 GUI、启动失败或 30 秒内未就绪，CLI 会在 `http://127.0.0.1:8007` 提供分析页面并尝试打开浏览器。输入 `n` 会在保存 CLI 结果后直接退出。
 
 ### 基准结果变更
 
@@ -66,10 +68,10 @@
   corepack pnpm install --frozen-lockfile
   corepack pnpm build
   cd ..
-  go run . --gui
+  go run ./cmd/dns-benchmarkGo-gui
   ```
 
-如果已在 PATH 中安装对应版本的 pnpm，也可以在仓库根目录执行 `make run`。
+如果已在 PATH 中安装对应版本的 pnpm，也可以在仓库根目录执行 `make run` 启动 CLI，或执行 `make run-gui` 启动 GUI。
 
 ## 可用参数
 

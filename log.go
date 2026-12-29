@@ -1,4 +1,4 @@
-package main
+package benchmark
 
 import (
 	log "github.com/sirupsen/logrus"

@@ -8,15 +8,18 @@ build-frontend:
 
 build: build-frontend
 	@echo building dnsbenchmark...
-	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-darwin-amd64 .
-	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-darwin-arm64 .
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-linux-amd64 .
-	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-linux-arm64 .
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-windows-amd64.exe .
-	CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -ldflags "-s -w" -tags release -o release/dns-benchmarkGo-windows-arm64.exe .
+	bash packaging/build.sh macos amd64 release
+	bash packaging/build.sh macos arm64 release
+	bash packaging/build.sh linux amd64 release
+	bash packaging/build.sh linux arm64 release
+	bash packaging/build.sh windows amd64 release
+	bash packaging/build.sh windows arm64 release
 
 run: build-frontend
-	go run .
+	go run ./cmd/dns-benchmarkGo
+
+run-gui: build-frontend
+	go run ./cmd/dns-benchmarkGo-gui
 
 update-geodata:
 	@echo updating geolocation data...
@@ -28,4 +31,4 @@ update-dnspyre:
 
 update: update-geodata update-dnspyre
 
-.PHONY: all build-frontend build run clean update-geodata update-dnspyre update
+.PHONY: all build-frontend build run run-gui clean update-geodata update-dnspyre update

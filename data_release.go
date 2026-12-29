@@ -1,6 +1,6 @@
 //go:build release
 
-package main
+package benchmark
 
 import (
 	_ "embed"

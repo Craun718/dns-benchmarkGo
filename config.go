@@ -1,4 +1,4 @@
-package main
+package benchmark
 
 import (
 	"fmt"
@@ -29,7 +29,7 @@ type Config struct {
 	FnGeo               string // 使用 GeoIP 数据库进行 IP 归属地查询
 }
 
-func defaultConfig() Config {
+func DefaultConfig() Config {
 	return Config{
 		LogLevel: "info", PreferIPv4: true, DomainsDataPath: "@sampleDomains@",
 		Duration: 10, Concurrency: 10, Workers: 20,
@@ -37,7 +37,7 @@ func defaultConfig() Config {
 }
 
 func InitFlags(args []string) (Config, error) {
-	cfg := defaultConfig()
+	cfg := DefaultConfig()
 	flag := pflag.NewFlagSet("dns-benchmarkGo", pflag.ContinueOnError)
 	flag.BoolVar(&cfg.LogJSON, "json", false, "\x1b[32m以json格式输出日志\x1b[0m\n")
 	flag.StringVarP(&cfg.LogLevel, "level", "l", cfg.LogLevel, "\x1b[32m日志级别\n可选 debug,info,warn,error,fatal,panic\x1b[0m\n")
@@ -51,7 +51,8 @@ func InitFlags(args []string) (Config, error) {
 	flag.BoolVar(&cfg.NoAAAARecord, "no-aaaa", false, "\x1b[32m每个测试不解析 AAAA 记录\x1b[0m\n")
 	flag.StringVarP(&cfg.OutputPath, "output", "o", "", "\x1b[32m输出结果的文件路径\n必须是相对当前程序工作路径的文件路径\n不指定则输出到当前工作路径下的 dnspy_result_<当前时间>.json\x1b[0m\n")
 	flag.StringVarP(&cfg.FnGeo, "geo", "g", "", "\x1b[32m独立功能: 使用 GeoIP 数据库进行 IP 或域名归属地查询\x1b[0m\n")
-	flag.Bool("cli", false, "强制进入命令行模式")
+	flag.Bool("cli", false, "")
+	_ = flag.MarkHidden("cli")
 	// 使用说明
 	flag.SetOutput(os.Stdout)
 	flag.Usage = func() {
@@ -65,7 +66,7 @@ func InitFlags(args []string) (Config, error) {
 				"\x1b[32m测试单个服务器\x1b[0m\n\n" +
 				"\x1b[33mdns-benchmarkGo dns-benchmarkGo_benchmark_2024-10-22-08-18.json\x1b[0m\n\n" +
 				"\x1b[32m对测试结果进行可视化分析\x1b[0m\n\n" +
-				"图形界面: dns-benchmarkGo --gui [result.json]\n\n" +
+				"图形界面: dns-benchmarkGo-gui [result.json]\n\n" +
 				"参数说明:\n")
 		flag.PrintDefaults()
 	}
@@ -91,10 +92,10 @@ func InitFlags(args []string) (Config, error) {
 		return cfg, nil
 	}
 
-	return cfg, cfg.validateBenchmark()
+	return cfg, cfg.ValidateBenchmark()
 }
 
-func (cfg Config) validateBenchmark() error {
+func (cfg Config) ValidateBenchmark() error {
 	if cfg.Workers <= 0 {
 		return fmt.Errorf("--worker (-w) 必须大于 0")
 	}

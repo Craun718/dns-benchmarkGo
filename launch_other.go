@@ -1,9 +1,7 @@
 //go:build !windows
 
-package main
+package benchmark
 
 import "os/exec"
-
-func launchedByExplorer() bool { return false }
 
 func configureDesktopChild(*exec.Cmd) {}

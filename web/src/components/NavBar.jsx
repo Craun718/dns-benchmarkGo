@@ -1,6 +1,5 @@
 import { Navbar, NavbarBrand, NavbarContent, NavbarItem, Button, Link, Tooltip } from "@nextui-org/react";
 import { FaGithub as GithubIcon } from "react-icons/fa6";
-import { MdDns as DnsIcon } from "react-icons/md";
 import { useTranslation } from "react-i18next";
 
 import ThemeSwitcher from "./ThemeSwitcher";
@@ -14,7 +13,7 @@ export default function NavBar() {
       <Navbar isBordered isBlurred shouldHideOnScroll>
         <NavbarBrand>
           <Link href="/" color="foreground">
-            <DnsIcon className="w-6 h-6 mr-2" />
+            <img src="/dns-benchmarkgo.svg" alt="" className="w-6 h-6 mr-2" />
             <p className="font-bold text-inherit">{t("title")}</p>
           </Link>
         </NavbarBrand>
