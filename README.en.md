@@ -20,7 +20,7 @@ The CLI and GUI are separate programs. The CLI runs terminal benchmarks and can 
 
 ## Usage
 
-![dnspy](https://github.com/user-attachments/assets/a499d2fc-ffcd-4b71-a0dd-d6e5839792dd)
+![CLI Preview](./images/cli-preview.jpg)
 
 Download the CLI or GUI asset for your system and architecture. CLI filenames start with `dns-benchmarkGo-cli-`, and GUI filenames start with `dns-benchmarkGo-gui-`. [Releases](https://github.com/NtskwK/dns-benchmarkGo/releases)
 
@@ -34,7 +34,7 @@ After running `make build` on macOS, run the appropriate `release/dns-benchmarkG
 
 Import and save JSON from the GUI, or pass a result path as the only argument to the GUI executable. For example, on Windows amd64 run `.\dns-benchmarkGo-gui-windows-amd64.exe "results.json"`, and on Apple silicon Mac run `./dns-benchmarkGo-gui-macos-arm64 "results.json"`.
 
-By default, the program tests up to 20 servers at a time with 10 concurrent queries per server. Use `-w` to adjust the number of servers and `-c` to adjust per-server concurrency.
+By default, the program runs in fixed domain count mode: it tests up to 20 servers at a time, querying the same 100 domains per server with 10 concurrent queries (unresponsive servers fail fast after probing). Use `-n` to adjust domains per server, `-t` to switch to fixed-duration stress testing (seconds per server), `-w` to adjust the number of servers in parallel, and `-c` to adjust per-server concurrency.
 
 After testing is complete, results will be output to a JSON file in the current directory with a name like `dnspy_result_2024-11-07-17-32-13.json`.
 
@@ -77,12 +77,13 @@ $dns-benchmarkGo --help
 Parameter Description:
   -c, --concurrency int   Concurrency for each test
                            (default 10)
+  -n, --count int         Number of domains to test per server (default mode, mutually exclusive with --duration)
+                           (default 100)
   -d, --domains string    File path for storing domain data to batch test
                           File format: one entry per line
                           If not modified, uses built-in 10,000 popular domains
                            (default "@sampleDomains@")
-  -t, --duration int      Duration for each test in seconds
-                           (default 10)
+  -t, --duration int      Duration for each server in seconds (switches to fixed-duration mode when set)
   -f, --file string       File path for storing server data to batch test
                           Must be a file path relative to the current program working directory
                           File format: one entry per line

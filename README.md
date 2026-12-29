@@ -20,7 +20,7 @@ CLI 和 GUI 是两个独立程序。CLI 负责终端压测，也可以调用配�
 
 ## 使用方式
 
-![dnspy](https://github.com/user-attachments/assets/a499d2fc-ffcd-4b71-a0dd-d6e5839792dd)
+![CLI 运行预览](./images/cli-preview.jpg)
 
 按系统架构下载独立的 CLI 或 GUI 产物。CLI 文件名以 `dns-benchmarkGo-cli-` 开头，GUI 文件名以 `dns-benchmarkGo-gui-` 开头。[发布页面](https://github.com/NtskwK/dns-benchmarkGo/releases)
 
@@ -34,7 +34,7 @@ CLI 和 GUI 是两个独立程序。CLI 负责终端压测，也可以调用配�
 
 可以在 GUI 中导入和保存 JSON，也可以将结果路径作为 GUI 可执行文件的唯一参数。例如 Windows amd64 使用 `.\dns-benchmarkGo-gui-windows-amd64.exe "results.json"`，Apple 芯片 Mac 使用 `./dns-benchmarkGo-gui-macos-arm64 "results.json"`。
 
-默认同时测试最多 20 台服务器，每台服务器并发发送 10 个查询。用 `-w` 调整同时测试的服务器数，用 `-c` 调整每台服务器的并发数。
+默认按固定域名数模式测试：同时测试最多 20 台服务器，每台服务器对同一批 100 个域名并发发送 10 个查询（未响应的服务器会在探活后快速跳过）。用 `-n` 调整每台测试的域名数，用 `-t` 切换为按时长（秒）持续压测，用 `-w` 调整同时测试的服务器数，用 `-c` 调整每台服务器的并发数。
 
 测试完成后会输出到当前目录下形如 `dnspy_result_2024-11-07-17-32-13.json` 的 JSON 文件中。
 
@@ -77,12 +77,13 @@ $dns-benchmarkGo --help
 参数说明:
   -c, --concurrency int   每个测试并发数
                            (default 10)
+  -n, --count int         每台服务器测试的域名数（默认模式，与 --duration 互斥）
+                           (default 100)
   -d, --domains string    要批量测试的域名数据存储的文件路径
                           文件内部格式是一行一条
                           不修改则使用内置的10000个热门域名
                            (default "@sampleDomains@")
-  -t, --duration int      每个测试持续时间,单位秒
-                           (default 10)
+  -t, --duration int      每台服务器压测持续时间,单位秒（指定后切换为按时长模式）
   -f, --file string       要批量测试的服务器数据存储的文件路径
                           必须是相对当前程序工作路径的文件路径
                           文件内部格式是一行一条
