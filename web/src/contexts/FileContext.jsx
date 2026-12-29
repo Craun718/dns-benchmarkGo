@@ -2,7 +2,6 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { isDesktop } from "../desktop";
 
 /** @type {React.Context<any>} */
 const FileContext = createContext(null);
@@ -17,7 +16,6 @@ export function FileProvider({ children }) {
   const [jsonData, setJsonData] = useState(null);
 
   useEffect(() => {
-    if (isDesktop) return;
     async function fetchData() {
 
       const response = await fetch("/api/data");

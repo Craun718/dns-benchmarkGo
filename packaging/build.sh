@@ -21,7 +21,7 @@ esac
 export CGO_ENABLED=0 GOOS="$goos" GOARCH="$arch"
 go build -ldflags "-s -w" -tags release -o "$output/dns-benchmarkGo-cli-$platform-$arch$suffix" ./cmd/dns-benchmarkGo
 gui="$output/dns-benchmarkGo-gui-$platform-$arch$suffix"
-go build -ldflags "$gui_flags" -tags release -o "$gui" ./cmd/dns-benchmarkGo-gui
+go build -ldflags "$gui_flags" -tags release,mygo_nowebview -o "$gui" ./cmd/dns-benchmarkGo-gui
 
 if [[ "$platform" == macos && $(uname -s) == Darwin ]]; then
   swift -module-cache-path "${TMPDIR:-/tmp}/dns-benchmarkgo-swift-cache" \

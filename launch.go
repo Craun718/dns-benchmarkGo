@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,10 +20,10 @@ const DesktopReady = "dns-benchmarkGo: desktop ready"
 
 const DesktopInputFlag = "--desktop-stdin"
 
-func viewAnalysis(result string) error {
+func viewAnalysis(result string, frontend fs.FS) error {
 	if err := launchAnalysisDesktop(result); err != nil {
 		log.WithError(err).Warn("桌面分析界面启动失败，使用浏览器")
-		return openAnalysis(result)
+		return openAnalysis(result, frontend)
 	}
 	return nil
 }

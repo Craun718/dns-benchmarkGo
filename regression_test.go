@@ -231,7 +231,7 @@ func TestAnalysisResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	response := httptest.NewRecorder()
-	analysisHandler(result).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/data", nil))
+	analysisHandler(result, nil).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/data", nil))
 	if response.Code != http.StatusOK || response.Body.String() != legacy {
 		t.Fatalf("unexpected result response: %d %s", response.Code, response.Body.String())
 	}

@@ -51,39 +51,5 @@
     "europe": "欧洲",
     "china": "中国",
     "global": "CDN"
-  },
-  "desktop": {
-    "benchmark": "压测",
-    "analysis": "分析",
-    "save": "保存 JSON",
-    "source": "服务器来源",
-    "manual": "手动输入",
-    "file": "从文件读取",
-    "add_builtin_servers": "添加内置服务器",
-    "choose_file": "选择文件",
-    "reset_domains": "使用内置域名",
-    "builtin_domains": "内置域名",
-    "Duration": "时长（秒）",
-    "Concurrency": "查询并发",
-    "Workers": "服务器并发",
-    "PreferIPv4": "优先使用 IPv4",
-    "NoAAAARecord": "跳过 AAAA 查询",
-    "start": "开始压测",
-    "cancel": "取消",
-    "select_servers": "请输入服务器或选择服务器列表。",
-    "servers": "服务器地址",
-    "status": {
-      "queued": "排队中",
-      "running": "运行中",
-      "cancelling": "正在取消",
-      "cancelled": "已取消",
-      "completed": "已完成",
-      "failed": "失败"
-    },
-    "open": "打开 JSON…",
-    "domains": "域名列表",
-    "progress": "压测进度",
-    "state": "状态",
-    "empty": "尚未运行压测"
   }
 }

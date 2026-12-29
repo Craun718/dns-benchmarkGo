@@ -18,8 +18,8 @@ build: build-frontend
 run: build-frontend
 	go run ./cmd/dns-benchmarkGo
 
-run-gui: build-frontend
-	go run ./cmd/dns-benchmarkGo-gui
+run-gui:
+	go run -tags mygo_nowebview ./cmd/dns-benchmarkGo-gui
 
 update-geodata:
 	@echo updating geolocation data...
