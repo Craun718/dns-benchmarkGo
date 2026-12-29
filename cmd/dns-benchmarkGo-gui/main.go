@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/NtskwK/dns-benchmarkGo"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 )
 
 func main() {

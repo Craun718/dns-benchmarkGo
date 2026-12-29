@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/NtskwK/dns-benchmarkGo/utils"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -35,9 +34,15 @@ func Benchmark(ctx context.Context, cfg Config, input io.Reader, progress func(i
 		return "", fmt.Errorf("无法创建临时目录: %w", err)
 	}
 	defer os.RemoveAll(tempDir)
-	domainsPath := filepath.Join(tempDir, "domains")
-	if err := os.WriteFile(domainsPath, []byte(strings.Join(domains, "\n")+"\n"), 0600); err != nil {
-		return "", fmt.Errorf("无法写入本次压测的域名列表: %w", err)
+	var domainsPath string
+	var selectedDomains []string
+	if cfg.Duration > 0 {
+		domainsPath = filepath.Join(tempDir, "domains")
+		if err := os.WriteFile(domainsPath, []byte(strings.Join(domains, "\n")+"\n"), 0600); err != nil {
+			return "", fmt.Errorf("无法写入本次压测的域名列表: %w", err)
+		}
+	} else {
+		selectedDomains = selectDomains(domains, cfg.Count, cfg.DomainsDataPath == "@sampleDomains@")
 	}
 
 	geoDB, err := InitGeoDB()
@@ -47,7 +52,7 @@ func Benchmark(ctx context.Context, cfg Config, input io.Reader, progress func(i
 	defer geoDB.Close()
 
 	log.Infof("需要测试的服务器数量: %d", len(servers))
-	results := make(utils.BenchmarkResult, len(servers))
+	results := make(BenchmarkResult, len(servers))
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	if progress != nil {
@@ -74,7 +79,15 @@ dispatch:
 			if progress != nil {
 				progress(index, server, "running", len(servers))
 			}
-			result := runDnspyreContext(ctx, geoDB, cfg.PreferIPv4, cfg.NoAAAARecord, server, domainsPath, cfg.Duration, cfg.Concurrency)
+			result := runDnspyreContext(ctx, geoDB, server, runOptions{
+				preferIPv4:  cfg.PreferIPv4,
+				noAAAA:      cfg.NoAAAARecord,
+				domainsPath: domainsPath,
+				domains:     selectedDomains,
+				tempDir:     tempDir,
+				duration:    cfg.Duration,
+				concurrency: cfg.Concurrency,
+			})
 			status := "completed"
 			switch {
 			case ctx.Err() != nil:

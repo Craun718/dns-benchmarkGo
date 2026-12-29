@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NtskwK/dns-benchmarkGo"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -71,9 +71,9 @@ type desktopView struct {
 }
 
 type benchmarkForm struct {
-	source, servers, serverFile, domains *ui.Signal[string]
-	duration, concurrency, workers       *ui.Signal[string]
-	ipv4, noAAAA                         *ui.Signal[bool]
+	source, servers, serverFile, domains     *ui.Signal[string]
+	mode, count, duration, concurrency, workers *ui.Signal[string]
+	ipv4, noAAAA                             *ui.Signal[bool]
 }
 
 func (d *Desktop) view() {
@@ -98,7 +98,8 @@ func (d *Desktop) view() {
 		}),
 		form: benchmarkForm{
 			source: ui.NewSignal("manual"), servers: ui.NewSignal(""), serverFile: ui.NewSignal(""),
-			domains: ui.NewSignal(cfg.DomainsDataPath), duration: ui.NewSignal(strconv.Itoa(cfg.Duration)),
+			domains: ui.NewSignal(cfg.DomainsDataPath), mode: ui.NewSignal("count"),
+			count: ui.NewSignal(strconv.Itoa(cfg.Count)), duration: ui.NewSignal(strconv.Itoa(benchmark.DefaultDuration)),
 			concurrency: ui.NewSignal(strconv.Itoa(cfg.Concurrency)), workers: ui.NewSignal(strconv.Itoa(cfg.Workers)),
 			ipv4: ui.NewSignal(cfg.PreferIPv4), noAAAA: ui.NewSignal(cfg.NoAAAARecord),
 		},
@@ -277,20 +278,30 @@ func (v *desktopView) benchmarkForm(l locale) {
 				})
 			})
 		})
+		mode := l.text("Test mode", "测试模式")
+		field(mode, func() {
+			ui.SelectNamed(f.mode, []string{"count", "duration"}, func(key string) string {
+				if key == "duration" {
+					return l.text("Fixed duration", "固定时长")
+				}
+				return l.text("Fixed domain count", "固定域名数")
+			}).Style(input).Label(mode)
+		})
 		ui.Column().Style(s.Gap(6)).Children(func() {
-			for _, input := range []struct {
-				label string
-				value *ui.Signal[string]
-			}{
-				{l.text("Seconds per server", "时长（秒）"), f.duration},
-				{l.text("Queries in parallel", "查询并发"), f.concurrency},
-				{l.text("Servers in parallel", "服务器并发"), f.workers},
-			} {
+			numberRow := func(label string, value *ui.Signal[string]) {
 				ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-					ui.Text(input.label).Style(s.FontWeight(s.Medium), oneLine)
-					ui.TextInput(input.value).Label(input.label).Style(control, s.Background(inputColor), s.Width(72), s.MinWidth(0))
+					ui.Text(label).Style(s.FontWeight(s.Medium), oneLine)
+					ui.TextInput(value).Label(label).Style(control, s.Background(inputColor), s.Width(72), s.MinWidth(0))
 				})
 			}
+			ui.Show(func() bool { return f.mode.Get() == "count" }, func() {
+				numberRow(l.text("Domains per server", "每台域名数"), f.count)
+			})
+			ui.Show(func() bool { return f.mode.Get() == "duration" }, func() {
+				numberRow(l.text("Seconds per server", "每台时长（秒）"), f.duration)
+			})
+			numberRow(l.text("Queries in parallel", "查询并发"), f.concurrency)
+			numberRow(l.text("Servers in parallel", "服务器并发"), f.workers)
 		})
 		ui.Column().Style(s.Gap(9)).Children(func() {
 			ui.Checkbox(f.ipv4, l.text("Prefer IPv4", "优先使用 IPv4"))
@@ -377,15 +388,30 @@ func (v *desktopView) start(l locale) {
 		v.context.Toast(l.text("Enter DNS servers or choose a server list.", "请输入 DNS 服务器或选择服务器列表。"))
 		return
 	}
-	for _, input := range []struct {
+	inputs := []struct {
 		value *ui.Signal[string]
 		dest  *int
 		label string
 	}{
-		{f.duration, &cfg.Duration, l.text("Duration", "时长")},
 		{f.concurrency, &cfg.Concurrency, l.text("Query concurrency", "查询并发")},
 		{f.workers, &cfg.Workers, l.text("Server workers", "服务器并发")},
-	} {
+	}
+	if f.mode.Get() == "duration" {
+		cfg.Count = 0
+		inputs = append([]struct {
+			value *ui.Signal[string]
+			dest  *int
+			label string
+		}{{f.duration, &cfg.Duration, l.text("Duration", "每台时长")}}, inputs...)
+	} else {
+		cfg.Duration = 0
+		inputs = append([]struct {
+			value *ui.Signal[string]
+			dest  *int
+			label string
+		}{{f.count, &cfg.Count, l.text("Domains per server", "每台域名数")}}, inputs...)
+	}
+	for _, input := range inputs {
 		n, err := strconv.Atoi(strings.TrimSpace(input.value.Get()))
 		if err != nil || n <= 0 {
 			v.context.Toast(input.label + l.text(" must be a positive integer.", "必须为正整数。"))

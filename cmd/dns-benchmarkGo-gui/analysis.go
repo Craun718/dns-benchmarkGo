@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/NtskwK/dns-benchmarkGo/utils"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -26,7 +26,7 @@ type analysisView struct {
 
 type analysisResult struct {
 	address, region, protocol string
-	data                      utils.JsonResult
+	data                      benchmark.JsonResult
 }
 
 type chartRow struct {
@@ -48,7 +48,7 @@ func decodeAnalysis(result string) ([]analysisResult, []string, error) {
 	if result == "" {
 		return nil, nil, nil
 	}
-	var data utils.BenchmarkResult
+	var data benchmark.BenchmarkResult
 	if err := json.Unmarshal([]byte(result), &data); err != nil {
 		return nil, nil, err
 	}

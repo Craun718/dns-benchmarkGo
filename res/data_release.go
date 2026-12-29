@@ -1,6 +1,6 @@
 //go:build release
 
-package benchmark
+package res
 
 import (
 	_ "embed"
@@ -8,7 +8,7 @@ import (
 	"github.com/oschwald/geoip2-golang"
 )
 
-//go:embed res/Country.mmdb
+//go:embed Country.mmdb
 var GeoData []byte
 
 // GetGeoData 函数返回一个可用于IP地理位置查询的GeoIP2数据库读取器
@@ -20,7 +20,7 @@ func GetGeoData() (*geoip2.Reader, error) {
 	return geoip2.FromBytes(GeoData)
 }
 
-//go:embed res/providers.txt
+//go:embed providers.txt
 var SampleServersData []byte
 
 // GetSampleServersData 函数返回嵌入的DNS服务器列表数据
@@ -32,7 +32,7 @@ func GetSampleServersData() ([]byte, error) {
 	return SampleServersData, nil
 }
 
-//go:embed res/domains.txt
+//go:embed domains.txt
 var DomainsData []byte
 
 // GetDomainsData 函数返回嵌入的域名数据

@@ -9,11 +9,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/NtskwK/dns-benchmarkGo/res"
 	"github.com/oschwald/geoip2-golang"
 )
 
 func InitGeoDB() (*geoip2.Reader, error) {
-	return GetGeoData()
+	return res.GetGeoData()
 }
 
 func checkIPGeo(geoDB *geoip2.Reader, ip net.IP) (string, error) {

@@ -1,49 +1,10 @@
-package utils
+package benchmark
 
 import (
-	"bufio"
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"math"
 	"os"
-	"strings"
 )
-
-// FormatListFile 格式化列表文件
-func FormatListFile(path string) ([]string, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("读取文件失败: %w", err)
-	}
-	return FormatListData(&data)
-}
-
-// FormatListData 格式化列表字节
-func FormatListData(data *[]byte) ([]string, error) {
-	lines := make([]string, 0, 100) // 预分配容量，减少内存分配
-	scanner := bufio.NewScanner(bytes.NewReader(*data))
-	scanner.Buffer(make([]byte, 4096), 1048576) // 设置更大的缓冲区
-
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line != "" && !strings.HasPrefix(line, "#") {
-			lines = append(lines, line)
-		}
-	}
-
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("扫描数据失败: %w", err)
-	}
-
-	return lines, nil
-}
-
-// Round 四舍五入
-func Round(x float64, precision int) float64 {
-	scale := math.Pow10(precision)
-	return math.Round(x*scale) / scale
-}
 
 type LatencyStats struct {
 	MinMs  float64 `json:"minMs"`
@@ -86,6 +47,32 @@ func (b *BenchmarkResult) String() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// return template.JSEscapeString(string(jsonData)), nil
 	return string(jsonData), nil
+}
+
+func ReadResult(path string) (string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("无法读取结果文件 %q: %w", path, err)
+	}
+	if err := ValidateResult(data, path); err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+func ValidateResult(data []byte, path string) error {
+	var results map[string]*JsonResult
+	if err := json.Unmarshal(data, &results); err != nil {
+		return fmt.Errorf("结果文件 %q 的 JSON 无效: %w", path, err)
+	}
+	if results == nil {
+		return fmt.Errorf("结果文件 %q 必须包含以服务器地址为键的 JSON 对象", path)
+	}
+	for server, result := range results {
+		if result == nil {
+			return fmt.Errorf("结果文件 %q 中服务器 %q 的结果必须是 JSON 对象", path, server)
+		}
+	}
+	return nil
 }

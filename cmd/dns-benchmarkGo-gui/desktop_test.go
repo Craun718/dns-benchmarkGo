@@ -7,12 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NtskwK/dns-benchmarkGo"
+	"github.com/NtskwK/dns-benchmarkGo/internal/benchmark"
 	"github.com/miekg/dns"
 )
 
 func TestDesktopCancellationAndRetry(t *testing.T) {
-	t.Chdir("../..")
 	conn, err := net.ListenPacket("udp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +46,7 @@ func TestDesktopCancellationAndRetry(t *testing.T) {
 	app := Desktop{result: previous}
 	defer app.stop()
 	cfg := benchmark.DefaultConfig()
-	cfg.Duration, cfg.Concurrency, cfg.Workers = 30, 1, 1
+	cfg.Count, cfg.Duration, cfg.Concurrency, cfg.Workers = 0, 30, 1, 1
 	cfg.Servers = []string{conn.LocalAddr().String(), "localhost"}
 	cfg.DomainsDataPath = filepath.Join(t.TempDir(), "测试 domains.txt")
 	if err := os.WriteFile(cfg.DomainsDataPath, []byte("hold.test.\n"), 0600); err != nil {
@@ -76,7 +75,7 @@ func TestDesktopCancellationAndRetry(t *testing.T) {
 		t.Fatal("cancellation replaced the previous result")
 	}
 
-	cfg.Duration = 1
+	cfg.Count, cfg.Duration = 2, 0
 	cfg.Servers = cfg.Servers[:1]
 	if err := os.WriteFile(cfg.DomainsDataPath, []byte("reply.test.\n"), 0600); err != nil {
 		t.Fatal(err)
