@@ -12,9 +12,11 @@ The CLI and GUI are separate programs. The CLI runs terminal benchmarks and can 
 
 > If multiple servers show test latency less than 5ms, please check if network services are being hijacked by your local ISP.
 
-## Data Analysis Dashboard Preview
+## Interface Preview
 
-![Data Analysis Dashboard Preview](https://github.com/user-attachments/assets/c743f7ba-4d77-4d16-8515-02c0dc99ddfa)
+![Benchmark Interface Preview](./images/gui-benchmark.jpg)
+
+![Data Analysis Interface Preview](./images/gui-analysis.png)
 
 [Data Analysis Dashboard with Sample Data](https://bench.dash.2020818.xyz)
 

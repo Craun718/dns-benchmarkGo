@@ -12,9 +12,11 @@ CLI 和 GUI 是两个独立程序。CLI 负责终端压测，也可以调用配�
 
 > 若出现多个服务器的测试延迟为小于5ms，请排查网络服务是否被当地运营商劫持的可能。
 
-## 数据分析面板预览
+## 界面预览
 
-![数据分析面板预览](https://github.com/user-attachments/assets/c743f7ba-4d77-4d16-8515-02c0dc99ddfa)
+![压测界面预览](./images/gui-benchmark.jpg)
+
+![数据分析界面预览](./images/gui-analysis.png)
 
 [数据分析面板，内含示例数据](https://bench.dash.2020818.xyz)
 
