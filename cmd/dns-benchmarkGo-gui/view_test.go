@@ -59,6 +59,16 @@ func TestNativeViewOpensResultAndBenchmarksTab(t *testing.T) {
 		t.Fatal(err)
 	}
 	view.Frame()
+	domainsLabel, durationLabel := "Domains per server", "Seconds per server"
+	if _, found := view.Find(domainsLabel); !found {
+		domainsLabel, durationLabel = "每台域名数", "每台时长（秒）"
+	}
+	if _, found := view.Find(domainsLabel); !found {
+		t.Fatalf("default benchmark mode missing %q in %v", domainsLabel, view.Texts())
+	}
+	if _, found := view.Find(durationLabel); found {
+		t.Fatalf("default benchmark mode unexpectedly showed %q", durationLabel)
+	}
 	if left, right := bounds(progress), bounds(start); left.X >= right.X || left.Y >= right.Y {
 		t.Fatalf("expected progress at the upper left of the configuration, got %v and %v", left, right)
 	}

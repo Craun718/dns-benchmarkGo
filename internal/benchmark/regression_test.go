@@ -46,6 +46,9 @@ func TestInvalidBenchmarkKeepsResult(t *testing.T) {
 		{"negative concurrency", []string{"-c", "-1"}, "--concurrency"},
 		{"zero concurrency", []string{"-c", "0"}, "--concurrency"},
 		{"concurrency overflow", []string{"-c", "4294967296"}, "--concurrency"},
+		{"zero count", []string{"-n", "0"}, "--count"},
+		{"negative count", []string{"-n", "-1"}, "--count"},
+		{"count and duration conflict", []string{"-n", "10", "-t", "5"}, "不能同时指定"},
 		{"zero duration", []string{"-t", "0"}, "--duration"},
 		{"negative duration", []string{"-t", "-1"}, "--duration"},
 		{"duration overflow", []string{"-t", "9223372037"}, "--duration"},
@@ -167,7 +170,9 @@ func TestBenchmarkQueriesLoopback(t *testing.T) {
 			writeTestFile(t, domains, "# fixture\n first.test.\nsecond.test.\n")
 			writeTestFile(t, results, `{"old":{}}`)
 			address := conn.LocalAddr().String()
-			args := []string{"-s", address, "-d", domains, "-o", results, "-t", "1", "-c", "1", "--no-aaaa"}
+
+			// 默认按固定域名数（-n 3）模式：验证精确请求数和查询顺序
+			args := []string{"-s", address, "-d", domains, "-o", results, "-n", "3", "-c", "2", "--no-aaaa"}
 			if err := RunCLI(args, strings.NewReader("n\n")); err != nil {
 				t.Fatal(err)
 			}
@@ -176,6 +181,30 @@ func TestBenchmarkQueriesLoopback(t *testing.T) {
 				t.Fatal(err)
 			}
 			var got BenchmarkResult
+			if err := json.Unmarshal([]byte(data), &got); err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 1 || got[address].TotalRequests != 3 || got[address].TotalSuccessResponses != 3 {
+				t.Fatalf("expected exactly 3 successful DNS queries under %q, got %+v", address, got)
+			}
+			mu.Lock()
+			if len(firstQueries) != 3 || firstQueries[0] != "first.test." {
+				mu.Unlock()
+				t.Fatalf("unexpected count mode query sequence: %v", firstQueries)
+			}
+			firstQueries = nil
+			mu.Unlock()
+
+			// 固定时长（-t 1）模式：向后兼容验证
+			args = []string{"-s", address, "-d", domains, "-o", results, "-t", "1", "-c", "1", "--no-aaaa"}
+			if err := RunCLI(args, strings.NewReader("n\n")); err != nil {
+				t.Fatal(err)
+			}
+			data, err = ReadResult(results)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = nil
 			if err := json.Unmarshal([]byte(data), &got); err != nil {
 				t.Fatal(err)
 			}
@@ -189,6 +218,72 @@ func TestBenchmarkQueriesLoopback(t *testing.T) {
 			}
 			assertNoResultTempFiles(t, dir)
 		})
+	}
+}
+
+func TestSelectDomains(t *testing.T) {
+	list := []string{"a.test.", "b.test.", "c.test.", "d.test.", "e.test.", "f.test."}
+	if got := selectDomains(list, 3, false); !slices.Equal(got, []string{"a.test.", "b.test.", "c.test."}) {
+		t.Fatalf("prefix select = %v", got)
+	}
+	if got := selectDomains(list, 3, true); !slices.Equal(got, []string{"a.test.", "c.test.", "e.test."}) {
+		t.Fatalf("uniform select = %v", got)
+	}
+	if got := selectDomains(list[:2], 5, false); !slices.Equal(got, []string{"a.test.", "b.test.", "a.test.", "b.test.", "a.test."}) {
+		t.Fatalf("cycle select = %v", got)
+	}
+}
+
+func TestCountModeFailsFastOnUnresponsiveServer(t *testing.T) {
+	conn, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	var mu sync.Mutex
+	received := 0
+	server := &dns.Server{
+		PacketConn: conn,
+		Handler: dns.HandlerFunc(func(w dns.ResponseWriter, req *dns.Msg) {
+			mu.Lock()
+			received++
+			mu.Unlock()
+			// 故意不回复，模拟黑洞/不可达服务器
+		}),
+	}
+	ready := make(chan struct{})
+	server.NotifyStartedFunc = func() { close(ready) }
+	go func() { _ = server.ActivateAndServe() }()
+	<-ready
+	defer server.Shutdown()
+
+	dir := t.TempDir()
+	domains := filepath.Join(dir, "domains.txt")
+	results := filepath.Join(dir, "result.json")
+	writeTestFile(t, domains, "one.test.\ntwo.test.\nthree.test.\nfour.test.\n")
+	address := conn.LocalAddr().String()
+
+	// 设 20 个域名，未响应服务器应在探活 2 次（A+AAAA）后短路返回，而不是发完 40 次
+	args := []string{"-s", address, "-d", domains, "-o", results, "-n", "20", "-c", "4"}
+	if err := RunCLI(args, strings.NewReader("n\n")); err != nil {
+		t.Fatal(err)
+	}
+	data, err := ReadResult(results)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got BenchmarkResult
+	if err := json.Unmarshal([]byte(data), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got[address].TotalRequests != 2 || got[address].TotalIOErrors != 2 || got[address].Score.Total != 0 {
+		t.Fatalf("expected fail-fast with 2 IO errors and 0 score, got %+v", got[address])
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if received != 2 {
+		t.Fatalf("expected 2 probe queries before fail-fast, received %d", received)
 	}
 }
 
