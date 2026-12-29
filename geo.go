@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/netip"
@@ -107,15 +108,15 @@ func CheckGeo(geoDB *geoip2.Reader, server string, preferIPv4 bool) (string, str
 	if err != nil {
 		return "0.0.0.0", "PRIVATE", err
 	}
-	return checkHostGeo(geoDB, target.host, preferIPv4)
+	return checkHostGeo(context.Background(), geoDB, target.host, preferIPv4)
 }
 
-func checkHostGeo(geoDB *geoip2.Reader, host string, preferIPv4 bool) (string, string, error) {
+func checkHostGeo(ctx context.Context, geoDB *geoip2.Reader, host string, preferIPv4 bool) (string, string, error) {
 	var ip net.IP
 	if address, err := netip.ParseAddr(host); err == nil {
 		ip = address.AsSlice()
 	} else {
-		ips, err := net.LookupIP(host)
+		ips, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
 		if err != nil {
 			return "0.0.0.0", "PRIVATE", fmt.Errorf("无法解析主机 %q: %w", host, err)
 		}

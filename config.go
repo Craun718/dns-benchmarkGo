@@ -29,18 +29,25 @@ type Config struct {
 	FnGeo               string // 使用 GeoIP 数据库进行 IP 归属地查询
 }
 
+func defaultConfig() Config {
+	return Config{
+		LogLevel: "info", PreferIPv4: true, DomainsDataPath: "@sampleDomains@",
+		Duration: 10, Concurrency: 10, Workers: 20,
+	}
+}
+
 func InitFlags(args []string) (Config, error) {
-	cfg := Config{}
+	cfg := defaultConfig()
 	flag := pflag.NewFlagSet("dns-benchmarkGo", pflag.ContinueOnError)
 	flag.BoolVar(&cfg.LogJSON, "json", false, "\x1b[32m以json格式输出日志\x1b[0m\n")
-	flag.StringVarP(&cfg.LogLevel, "level", "l", "info", "\x1b[32m日志级别\n可选 debug,info,warn,error,fatal,panic\x1b[0m\n")
-	flag.BoolVar(&cfg.PreferIPv4, "prefer-ipv4", true, "\x1b[32m在DNS服务器的域名转换为IP地址过程中优先使用IPv4地址\x1b[0m\n")
+	flag.StringVarP(&cfg.LogLevel, "level", "l", cfg.LogLevel, "\x1b[32m日志级别\n可选 debug,info,warn,error,fatal,panic\x1b[0m\n")
+	flag.BoolVar(&cfg.PreferIPv4, "prefer-ipv4", cfg.PreferIPv4, "\x1b[32m在DNS服务器的域名转换为IP地址过程中优先使用IPv4地址\x1b[0m\n")
 	flag.StringVarP(&cfg.ServersDataPath, "file", "f", "", "\x1b[32m要批量测试的服务器数据存储的文件路径\n必须是相对当前程序工作路径的文件路径\n文件内部格式是一行一条\x1b[0m\n")
 	flag.StringSliceVarP(&cfg.Servers, "server", "s", []string{}, "\x1b[32m手动指定要测试的服务器,支持多个\x1b[0m\n")
-	flag.StringVarP(&cfg.DomainsDataPath, "domains", "d", "@sampleDomains@", "\x1b[32m要批量测试的域名数据存储的文件路径\n文件内部格式是一行一条\n不修改则使用内置的10000个热门域名\x1b[0m\n")
-	flag.IntVarP(&cfg.Duration, "duration", "t", 10, "\x1b[32m每个测试持续时间,单位秒\x1b[0m\n")
-	flag.IntVarP(&cfg.Concurrency, "concurrency", "c", 10, "\x1b[32m每个测试并发数\x1b[0m\n")
-	flag.IntVarP(&cfg.Workers, "worker", "w", 20, "\x1b[32m同一时间测试多少个 DNS 服务器\x1b[0m\n")
+	flag.StringVarP(&cfg.DomainsDataPath, "domains", "d", cfg.DomainsDataPath, "\x1b[32m要批量测试的域名数据存储的文件路径\n文件内部格式是一行一条\n不修改则使用内置的10000个热门域名\x1b[0m\n")
+	flag.IntVarP(&cfg.Duration, "duration", "t", cfg.Duration, "\x1b[32m每个测试持续时间,单位秒\x1b[0m\n")
+	flag.IntVarP(&cfg.Concurrency, "concurrency", "c", cfg.Concurrency, "\x1b[32m每个测试并发数\x1b[0m\n")
+	flag.IntVarP(&cfg.Workers, "worker", "w", cfg.Workers, "\x1b[32m同一时间测试多少个 DNS 服务器\x1b[0m\n")
 	flag.BoolVar(&cfg.NoAAAARecord, "no-aaaa", false, "\x1b[32m每个测试不解析 AAAA 记录\x1b[0m\n")
 	flag.StringVarP(&cfg.OutputPath, "output", "o", "", "\x1b[32m输出结果的文件路径\n必须是相对当前程序工作路径的文件路径\n不指定则输出到当前工作路径下的 dnspy_result_<当前时间>.json\x1b[0m\n")
 	flag.StringVarP(&cfg.FnGeo, "geo", "g", "", "\x1b[32m独立功能: 使用 GeoIP 数据库进行 IP 或域名归属地查询\x1b[0m\n")
@@ -82,16 +89,20 @@ func InitFlags(args []string) (Config, error) {
 		return cfg, nil
 	}
 
+	return cfg, cfg.validateBenchmark()
+}
+
+func (cfg Config) validateBenchmark() error {
 	if cfg.Workers <= 0 {
-		return cfg, fmt.Errorf("--worker (-w) 必须大于 0")
+		return fmt.Errorf("--worker (-w) 必须大于 0")
 	}
 	if cfg.Concurrency <= 0 || uint64(cfg.Concurrency) > math.MaxUint32 {
-		return cfg, fmt.Errorf("--concurrency (-c) 必须在 1 到 %d 之间", uint64(math.MaxUint32))
+		return fmt.Errorf("--concurrency (-c) 必须在 1 到 %d 之间", uint64(math.MaxUint32))
 	}
 	const maxDurationSeconds = int64(math.MaxInt64) / int64(time.Second)
 	if cfg.Duration <= 0 || int64(cfg.Duration) > maxDurationSeconds {
-		return cfg, fmt.Errorf("--duration (-t) 必须在 1 到 %d 秒之间", maxDurationSeconds)
+		return fmt.Errorf("--duration (-t) 必须在 1 到 %d 秒之间", maxDurationSeconds)
 	}
 
-	return cfg, nil
+	return nil
 }

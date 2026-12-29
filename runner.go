@@ -14,6 +14,10 @@ import (
 
 // 具体工作实现
 func runDnspyre(geoDB *geoip2.Reader, preferIPv4 bool, noAAAA bool, server, domainsPath string, duration, concurrency int) utils.JsonResult {
+	return runDnspyreContext(context.Background(), geoDB, preferIPv4, noAAAA, server, domainsPath, duration, concurrency)
+}
+
+func runDnspyreContext(ctx context.Context, geoDB *geoip2.Reader, preferIPv4 bool, noAAAA bool, server, domainsPath string, duration, concurrency int) utils.JsonResult {
 	log.WithFields(log.Fields{
 		"目标": server,
 		"时间": fmt.Sprintf("%ds", duration),
@@ -25,7 +29,7 @@ func runDnspyre(geoDB *geoip2.Reader, preferIPv4 bool, noAAAA bool, server, doma
 		return utils.JsonResult{}
 	}
 
-	ip, geoCode, err := checkHostGeo(geoDB, target.host, preferIPv4)
+	ip, geoCode, err := checkHostGeo(ctx, geoDB, target.host, preferIPv4)
 	if err != nil {
 		log.WithError(err).WithField("目标", server).Error("无法查询 DNS 服务器归属地")
 		return utils.JsonResult{}
@@ -38,9 +42,14 @@ func runDnspyre(geoDB *geoip2.Reader, preferIPv4 bool, noAAAA bool, server, doma
 
 	// 运行 benchmark
 	bench := newDNSBenchmark(target, domainsPath, noAAAA, duration, concurrency)
-	ctx := context.Background()
 	benchStart := time.Now()
+	if ctx.Err() != nil {
+		return utils.JsonResult{}
+	}
 	stats, err := bench.Run(ctx)
+	if ctx.Err() != nil {
+		return utils.JsonResult{}
+	}
 	benchDuration := time.Since(benchStart)
 
 	if err != nil {
